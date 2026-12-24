@@ -174,7 +174,7 @@ final class DragonSpriteHost: NSView {
             play("done") { [weak self] in self?.play("idle") }
         default:
             let name = Self.loop(for: state)
-            if wasAsleep { play("sleep", reversed: true, speed: 1.6) { [weak self] in self?.play(name) } } else { play(name) }
+            if wasAsleep { play("sleep", reversed: true) { [weak self] in self?.play(name) } } else { play(name) }
         }
     }
 
