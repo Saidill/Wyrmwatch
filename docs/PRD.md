@@ -36,7 +36,7 @@ Keputusannya: disatukan dan dikembangkan di repo yang sudah ada (sebelumnya `cla
 | Kurva open spring(0.46, 0.8), close spring(0.36, 1) | `NotchView` | Jadi standar semua modul |
 | Mode Auto / Menu bar / Notch | `DisplayMode.swift` | Ditambah notch virtual |
 | Usage, limit, sesi, forecast, notifikasi | `PlanLimitClient`, `SessionMonitor`, `UsageTracker`, dll. | Dipindah ke modul Claude |
-| Slot maskot (hidden, peek, working, alert, done, sleep) | `Views/WyrmSlot.swift` (`WyrmSlot`), `Views/DragonSpriteView.swift` | Naga sprite "Dragon - Fully Animated" oleh Cethiel (CC0), lihat `docs/MASCOT.md` |
+| Slot maskot (hidden, peek, working, alert, done, sleep) | `Views/WyrmSlot.swift` (`WyrmSlot`), `Views/DragonSpriteView.swift` | Naga kartun dari "Knight, Princess and Dragon 2" oleh akylrum (CC0), diwarnai biru, lihat `docs/MASCOT.md` |
 | Tema hitam frosted dan silver | `Views/Theme.swift` | Jadi design system semua modul |
 
 **Kenapa disatukan**
@@ -214,22 +214,22 @@ Fungsi: melihat dan mengendalikan musik tanpa pindah app.
 
 - **Maskot**: naga lama (`Views/Dragon.swift` dan ikon game-icons.net) dihapus. Penggantinya adalah slot `WyrmSlot(state:look:)` di celah tengah header dan di kiri notch live. Fungsi: menunjukkan status Claude sekilas (tidur, mengintip, bekerja, menunggu, selesai) tanpa teks.
     - State: `hidden`, `peek`, `working`, `alert`, `done`, `sleep`. Pemetaan: user idle lama (> 5 menit) → sleep, Claude busy → working, Claude menunggu input → alert, sesi selesai → done, selain itu peek.
-    - Maskotnya **naga sprite**: "Dragon - Fully Animated" oleh Cethiel (OpenGameArt, CC0), dipilih dari empat kandidat (alasan dan tabel di `docs/MASCOT.md`). Sprite sheet per animasi ada di `Resources/Dragon/` + `dragon.json` (30 fps, tinggi 96 px, total ±1,2 MB), dibuat oleh `scripts/make-dragon-atlas.py`, yang juga mewarnai ulang naga jadi hitam (perut tulang dan mata amber tetap) dan menambahkan api dari "Lots of game effects" oleh Soluna Software (CC0).
+    - Maskotnya **naga kartun**: naga dari "Knight, Princess and Dragon 2" oleh akylrum (itch.io, CC0), dipilih 24 Des 2026 (alasan dan kandidat di `docs/MASCOT.md`). Sprite sheet per animasi ada di `Resources/Dragon/` + `dragon.json` (20–24 fps, tinggi 96 px, total ±400 KB), dibuat oleh `scripts/make-dragon-atlas.py`, yang juga mewarnai ulang sisik merah jadi biru dan pelindung cokelat jadi abu-biru baja.
     - Animasi per state: peek → Idle, working → Walking, alert → Idle Battle, done → Attack 1 dengan semburan api (sekali, lalu Idle), sesekali saat peek → Attack 2 (berdiri lalu menerkam), sleep → rebah (akhir animasi Death) lalu bernapas pelan, bangun → rebah diputar mundur.
     - `DragonSpriteView`: satu `CALayer`, frame berganti lewat `CAKeyframeAnimation` pada `contentsRect` (dikerjakan render server, tanpa redraw SwiftUI per frame). Pindah state dengan crossfade 150 ms. Saat notch tertutup atau Reduce Motion aktif: satu frame diam, tanpa animasi.
     - Naga tidak lagi menoleh ke kursor (sprite tidak bisa), jadi pelacakan kursor 15 fps di header dihapus. RiveRuntime dilepas dari app.
     - Kredit pembuat ada di README dan panel About (klik kanan notch → About Wyrmwatch).
 - **Tiga elemen khas** (hanya tiga):
-    1. **Ember Edge**: tepi bawah notch 1,5 pt. Claude bekerja → amber `#F0A22B` dengan bara yang bergerak pelan di sepanjang tepi; Claude menunggu → warna tulang berdenyut pelan; idle → tidak ada. Core Animation, maks. 30 fps, berhenti saat notch tertutup atau Reduce Motion. Fungsi: status Claude terbaca dari ujung mata tanpa membaca apa pun. Ini satu-satunya efek cahaya di app.
+    1. **Ember Edge**: tepi bawah notch 1,5 pt. Claude bekerja → biru `#4A90FF` dengan cahaya yang bergerak pelan di sepanjang tepi; Claude menunggu → putih berdenyut pelan; idle → tidak ada. Core Animation, maks. 30 fps, berhenti saat notch tertutup atau Reduce Motion. Fungsi: status Claude terbaca dari ujung mata tanpa membaca apa pun. Ini satu-satunya efek cahaya di app.
     2. **Wyrm di sarangnya**: maskot di celah kamera dan di kiri notch live (lihat Maskot). State sleep / peek / working / alert / done.
-    3. **Scale bar**: setiap progress bar adalah deretan sisik 8 pt yang saling menumpuk. Terisi warna tulang `#CBC0AE` (amber untuk timer yang berjalan dan usage ≥ 90%), sisanya `#241F2A`. Sisik baru menyala satu per satu dengan jeda 20 ms. Fungsi: progres terbaca sebagai hitungan, dan bentuknya senada dengan naga.
-- **Desain Hearth** (dipilih 16 Nov 2026 dari tiga arah, lihat `docs/directions/README.md`): (1) blok tanpa kotak, hanya garis 1 pt di tepi kirinya, amber kalau blok itu sedang berjalan; (2) kontrol berupa garis luar, terisi `#241F2A` hanya saat aktif, dipilih, di-hover, atau menjadi aksi utama blok; (3) angka dan judul memakai serif sistem (New York), label dan isi tetap SF.
-- **Tema** (`Views/Theme.swift`, `Views/Design.swift`): bg `#000`, garis `#3A3340`, isi kontrol aktif `#241F2A`, teks tulang `#EDE5D8`, sekunder `#968D81`, redup `#665F56`, sisik `#CBC0AE`. Ungu gelap hanya untuk kedalaman (garis dan isi), tidak pernah untuk teks. Satu aksen: amber mata naga `#F0A22B`, hanya untuk yang sedang berjalan (Claude bekerja, timer berjalan, Ember Edge) dan usage ≥ 90%. Merah tidak dipakai lagi. Jendela Settings memakai palet lamanya sendiri (`SettingsPalette`) dan tidak berubah.
+    3. **Scale bar**: setiap progress bar adalah deretan sisik 8 pt yang saling menumpuk. Terisi biru es `#B9CDEB` (biru aksen untuk timer yang berjalan dan usage ≥ 90%), sisanya `#172038`. Sisik baru menyala satu per satu dengan jeda 20 ms. Fungsi: progres terbaca sebagai hitungan, dan bentuknya senada dengan naga.
+- **Desain Hearth** (dipilih 16 Nov 2026 dari tiga arah, lihat `docs/directions/README.md`): (1) blok tanpa kotak, hanya garis 1 pt di tepi kirinya, biru kalau blok itu sedang berjalan; (2) kontrol berupa garis luar, terisi `#18233F` hanya saat aktif, dipilih, di-hover, atau menjadi aksi utama blok; (3) angka dan judul memakai SF Rounded (sejak 24 Des 2026; sebelumnya serif New York), label dan isi tetap SF.
+- **Tema** (`Views/Theme.swift`, `Views/Design.swift`): bg `#000`, garis `#24304C`, isi kontrol aktif `#18233F`, teks putih dingin `#EAF0FA`, sekunder `#8D98AF`, redup `#5A6681`, sisik `#B9CDEB`. Abu navy hanya untuk kedalaman (garis dan isi), tidak pernah untuk teks. Satu aksen: biru sisik naga `#4A90FF`, hanya untuk yang sedang berjalan (Claude bekerja, timer berjalan, Ember Edge) dan usage ≥ 90%. Jendela Settings memakai palet lamanya sendiri (`SettingsPalette`), hanya aksennya ikut biru.
 - Radius: tombol 10, preset 11, tab 8, cover 11–20; kontrol yang radiusnya setengah tinggi digambar sebagai kapsul biasa.
-- **Tipografi**: hanya 5 ukuran (11 label, 13 isi, 16 judul, 28 dan 38 angka utama), hanya regular dan semibold, `monospacedDigit` untuk angka, rata kiri, satu elemen utama (terbesar) per blok. Ukuran 16 ke atas memakai serif sistem (New York), sisanya SF. (Settings memakai ukuran sistemnya sendiri dan tidak diubah.)
+- **Tipografi**: hanya 5 ukuran (11 label, 13 isi, 16 judul, 28 dan 38 angka utama), hanya regular dan semibold, `monospacedDigit` untuk angka, rata kiri, satu elemen utama (terbesar) per blok. Ukuran 16 ke atas memakai SF Rounded, sisanya SF. (Settings memakai ukuran sistemnya sendiri dan tidak diubah.)
 - **Grid 4 pt** untuk semua padding, gap, dan ukuran di notch dan popover.
 - **Tanpa "AI slop"**: tidak ada gradient besar, glow, emoji, ikon berwarna, tampilan ungu-biru, glass tebal, shadow tebal, teks dekoratif atau tagline di UI, maupun elemen pengisi. Setiap animasi harus punya alasan. Hasil kritiknya ada di `docs/DESIGN-REVIEW.md`.
-- **Ikon app**: notch hitam dengan titik merah (belum disesuaikan dengan aksen amber) (digambar oleh binary lewat `--render-icon`).
+- **Ikon app**: notch hitam dengan titik biru di atas ubin navy (digambar oleh binary lewat `--render-icon`).
 
 ## Notch virtual di monitor eksternal
 
@@ -441,6 +441,6 @@ Semua pengembangan dilakukan di branch terpisah, di-commit otomatis per langkah,
 - Panel About hanya bisa dibuka dari klik kanan notch. Di mode Menu bar belum ada jalan ke About, karena Settings tidak boleh diubah di revisi ini.
 - RiveRuntime dilepas (app turun ±14 MB) karena maskot sekarang sprite. Kalau nanti pindah ke maskot Rive, dependensinya perlu ditambahkan lagi.
 - Command Line Tools 27.2 (tanpa Xcode) gagal membangun app dengan SDK 27.2 ("plugin for module 'SwiftUIMacros' not found"). Keputusan sementara: `build-app.sh` memakai SDK macOS 26 dalam kondisi itu. Untuk `swift build` langsung: `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk swift build`.
-- Ikon app masih bertitik merah, sedangkan aksen app kini amber. Belum diputuskan apakah ikon ikut diganti.
+- Naga kartun tidak punya animasi api atau tidur. "Done" sekarang meninju udara (bukan menyembur api), dan tidur memakai animasi Die (naga jatuh rebah). Kalau api tetap diinginkan, bisa ditempel lagi dari efek CC0 lama, tapi di 24 pt sulit terbaca bersama tinjunya.
 - Settings tampil dengan desain lama, juga saat dibuka di dalam popover menu bar, karena Settings tidak boleh diubah di revisi ini.
 - Riwayat tugas: tugas tanpa nama dicatat sebagai "No task". Fokus yang dihentikan di bawah 30 detik tidak dicatat.
