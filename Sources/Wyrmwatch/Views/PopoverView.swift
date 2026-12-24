@@ -429,13 +429,13 @@ struct BigNumberCard: View {
             Spacer(minLength: 2)
             Text(number)
                 .bigNumber()
-                .foregroundStyle(warn ? Palette.red : Palette.text)
+                .foregroundStyle(warn ? Palette.warn : Palette.text)
                 .contentTransition(.numericText())
                 .animation(Motion.smooth, value: number)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if let fraction {
-                ThinBar(fraction: fraction, color: warn ? Palette.red : Palette.silver).padding(.top, 2)
+                ThinBar(fraction: fraction, color: warn ? Palette.warn : Palette.accent).padding(.top, 2)
             }
             Spacer(minLength: 4)
             Text(detail).cardLabel()
@@ -663,7 +663,7 @@ struct ForecastLine: View {
 
     private var color: Color {
         guard let minutesLeft else { return forecast == .idle ? Palette.text3 : Palette.steel }
-        return minutesLeft < 30 ? Palette.red : Palette.text2
+        return minutesLeft < 30 ? Palette.warn : Palette.text2
     }
 }
 

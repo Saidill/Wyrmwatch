@@ -3,73 +3,82 @@ import SwiftUI
 
 // MARK: - Colours & type
 
-/// Black, ice and one blue. Always dark, whatever the system appearance. The surfaces are black and navy greys;
-/// they are only ever depth (lines and the fill of something switched on), never text.
+/// Midnight: pure black, deep navy glass for the tiles, cool white text and one electric blue. Always dark,
+/// whatever the system appearance.
 enum Palette {
     static let bg = Color.black
-    /// The few filled plates: pops' pictures, cover placeholders, chart tracks.
-    static let card = Color(hex: 0x0C1222)
-    /// Controls at rest have no fill (they are outlined); kept for the places that still want a dark fill.
-    static let button = Color(hex: 0x10182C)
+    /// A tile's glass: a navy that deepens towards the bottom.
+    static let surfaceTop = Color(hex: 0x111A2D)
+    static let surfaceBottom = Color(hex: 0x0A101D)
+    /// The few solid plates: pops' pictures, cover placeholders, chart tracks.
+    static let card = Color(hex: 0x131C30)
+    /// Controls at rest: a faint lift of blue-white, so they read as navy on black and on a tile alike.
+    static let button = Color(hex: 0xA9C1FF).opacity(0.075)
     /// The fill of something on: selected, hovered, a block's main action.
-    static let buttonHi = Color(hex: 0x18233F)
-    /// Cool white.
-    static let text = Color(hex: 0xEAF0FA)
-    static let text2 = Color(hex: 0x8D98AF)
-    /// Faintest text (hints, counters); also the outline of something on.
-    static let text3 = Color(hex: 0x5A6681)
-    /// Progress and the visualizer: ice, from the dragon's horns.
-    static let silver = Color(hex: 0xB9CDEB)
-    /// The only colour, the blue of the dragon's scales: Claude working, a running timer, usage above 90%.
-    static let accent = Color(hex: 0x4A90FF)
+    static let buttonHi = Color(hex: 0xA9C1FF).opacity(0.16)
+    static let text = Color(hex: 0xF2F5FB)
+    static let text2 = Color(hex: 0x8F9AB1)
+    /// Faintest text (hints, counters).
+    static let text3 = Color(hex: 0x5D6885)
+    /// Progress, rings and the visualizer: a soft blue.
+    static let silver = Color(hex: 0x9EC0FF)
+    /// The accent, electric blue: Claude working, a running timer, the selected thing.
+    static let accent = Color(hex: 0x4F8CFF)
+    /// The deep end of the accent's gradient.
+    static let accentDeep = Color(hex: 0x2A5BDE)
+    /// Something nearly out: usage over 90%, a reset close by. The one warm colour.
+    static let warn = Color(hex: 0xFF7A66)
     static let red = accent
     /// 1 pt lines: rules, outlines.
-    static let hairline = Color(hex: 0x24304C)
-    /// The unfilled scales of a scale bar.
-    static let scaleEmpty = Color(hex: 0x172038)
+    static let hairline = Color(hex: 0x1D2539)
+    /// The empty part of a bar.
+    static let scaleEmpty = Color(hex: 0xA9C1FF).opacity(0.10)
+    /// A tile's edge: lit from above.
+    static let rimTop = Color.white.opacity(0.11)
+    static let rimBottom = Color.white.opacity(0.035)
 
     // Older names, kept so every view speaks the same palette.
     static let glass = card
     static let line = hairline
     static let track = scaleEmpty
     static let hover = buttonHi
-    static let silverBright = silver
+    static let silverBright = Color(hex: 0xD4E3FF)
     static let steel = text2
-    static let onSilver = Color(hex: 0x0B1224)
+    static let onSilver = Color.white
     static let rose = accent
-    static let silverGradient = LinearGradient(colors: [silver, silver], startPoint: .top, endPoint: .bottom)
-    static let rim = LinearGradient(colors: [hairline, hairline], startPoint: .top, endPoint: .bottom)
-    static let confetti: [Color] = [.white, silver, Color(hex: 0x8CC4FF), accent]
+    static let silverGradient = LinearGradient(colors: [accentDeep, accent], startPoint: .leading, endPoint: .trailing)
+    static let rim = LinearGradient(colors: [rimTop, rimBottom], startPoint: .top, endPoint: .bottom)
+    static let confetti: [Color] = [.white, silver, accentDeep, accent]
 
-    /// Usage colour: `base` up to 90%, the accent above. (No other warning colour.)
-    static func level(_ percent: Double, base: Color, warn: Double = 90) -> Color {
-        percent >= 90 ? accent : base
+    /// Usage colour: `base` below the threshold, the warning colour from it on.
+    static func level(_ percent: Double, base: Color, warn threshold: Double = 90) -> Color {
+        percent >= threshold ? warn : base
     }
 }
 
-/// The Settings window keeps the look it had before the Hearth design, apart from its accent.
+/// The Settings window: the same midnight palette, in the solid fills a regular window wants.
 enum SettingsPalette {
-    static let card = Color(hex: 0x1C1C1E)
-    static let button = Color(hex: 0x2C2C2E)
-    static let text = Color(hex: 0xF5F5F7)
-    static let text2 = Color(hex: 0x8E8E93)
-    static let text3 = Color(hex: 0x636366)
-    static let silver = Color(hex: 0xD1D5DB)
+    static let card = Color(hex: 0x101828)
+    static let button = Color(hex: 0x1A2440)
+    static let text = Palette.text
+    static let text2 = Palette.text2
+    static let text3 = Palette.text3
+    static let silver = Palette.silver
     static let glass = card
     static let line = button
     static let steel = text2
-    static let onSilver = Color(hex: 0x111113)
-    static let rose = Color(hex: 0x4A90FF)
+    static let onSilver = Color(hex: 0x0A101D)
+    static let rose = Palette.accent
     static let silverGradient = LinearGradient(colors: [silver, silver], startPoint: .top, endPoint: .bottom)
     static let rim = LinearGradient(colors: [card, card], startPoint: .top, endPoint: .bottom)
 }
 
 /// Corner radii, all continuous.
 enum Radius {
-    static let card: CGFloat = 20
-    static let button: CGFloat = 10
-    static let preset: CGFloat = 11
-    static let tab: CGFloat = 8
+    static let card: CGFloat = 18
+    static let button: CGFloat = 11
+    static let preset: CGFloat = 12
+    static let tab: CGFloat = 9
 
     static func shape(_ r: CGFloat) -> Plate { Plate(radius: r) }
 }
@@ -77,7 +86,7 @@ enum Radius {
 extension View {
     /// The one big number of a card: 38 pt semibold, tight tracking, steady digits.
     func bigNumber(_ size: CGFloat = 38) -> some View {
-        font(.app(size, .semibold)).tracking(-1).monospacedDigit().foregroundStyle(Palette.text)
+        font(.app(size, .bold)).tracking(-0.5).monospacedDigit().foregroundStyle(Palette.text)
     }
 
     /// Small secondary label (11 pt).
@@ -90,8 +99,8 @@ extension View {
         font(.app(13, .semibold)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
     }
 
-    /// A card: #1C1C1E, radius 20, padding 12. An `active` card (Claude working, a timer running) gets a 1 pt
-    /// #3A3A3C edge; the others have none.
+    /// A tile of navy glass (radius 18, padding 12 × 10). An `active` tile (Claude working, a timer running) gets a
+    /// blue edge and a glow from above.
     func notchCard(padding: CGFloat = 12, active: Bool = false) -> some View {
         modifier(CardSurface(padding: padding, active: active))
     }
@@ -251,8 +260,7 @@ struct IconButton: View {
                 .foregroundStyle(hovering ? Palette.text : Palette.text2)
                 .rotationEffect(.degrees(rotation))
                 .frame(width: 28, height: 28)
-                .background(Circle().fill(hovering ? Palette.hover : .clear))
-                .overlay(Circle().strokeBorder(Palette.hairline, lineWidth: 1))
+                .background(Circle().fill(hovering ? Palette.buttonHi : Palette.button))
         }
         .buttonStyle(.plain)
         .onHover { h in withAnimation(Motion.quick) { hovering = h } }
@@ -306,7 +314,7 @@ struct Chip: View {
         .font(.app(11))
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
-        .overlay(Capsule(style: .circular).strokeBorder(Palette.hairline, lineWidth: 1))
+        .background(Capsule(style: .circular).fill(Palette.button))
     }
 }
 
@@ -333,7 +341,7 @@ struct LimitBar: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
-            ThinBar(fraction: value / 100, color: warning ?? Palette.silver)
+            ThinBar(fraction: value / 100, color: warning ?? Palette.accent)
         }
         .animation(Motion.smooth, value: value)
     }

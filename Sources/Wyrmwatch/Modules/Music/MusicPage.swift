@@ -92,10 +92,10 @@ struct MusicPage: View {
                             .id(item.index)
                     }
                 }
-                .padding(.leading, 4)
             }
             // Five whole rows: with the playing song in the middle, no row is ever cut in half at rest.
-            .overlay(alignment: .leading) { Rectangle().fill(Palette.hairline).frame(width: 1) }
+            .padding(6)
+            .background(TileBackground())
             .onAppear { center(proxy) }
             .onChange(of: bridge.currentIndex) { _, _ in withAnimation(Motion.smooth) { center(proxy) } }
         }
@@ -107,7 +107,7 @@ struct MusicPage: View {
     }
 }
 
-/// Title | length; the playing song in white, the rest in grey.
+/// Title | length; the playing song in white on a blue wash, the rest in grey.
 private struct SongRow: View {
     let item: PlaylistTrack
     let current: Bool
@@ -129,7 +129,7 @@ private struct SongRow: View {
         .foregroundStyle(current ? Palette.text : Palette.text2)
         .padding(.horizontal, 8)
         .frame(height: Self.height)
-        .background(Radius.shape(Radius.tab).fill(hovering ? Palette.buttonHi : .clear))
+        .background(Radius.shape(Radius.tab).fill(current ? Palette.accent.opacity(0.18) : hovering ? Palette.buttonHi : .clear))
         .contentShape(Rectangle())
         .onTapGesture(perform: play)
         .onHover { h in withAnimation(Motion.quick) { hovering = h } }

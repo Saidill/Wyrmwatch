@@ -1,7 +1,8 @@
 import SwiftUI
 
-// The Hearth design: no boxes. Rules and type on black, outlined controls, numbers and titles in SF Rounded,
-// cool white text and one blue accent taken from the dragon's scales.
+// The Midnight design: tiles of deep navy glass on pure black, lit from above by a 1 pt rim; filled controls that
+// brighten when they are on; numbers and titles in SF Rounded; one electric blue for what is running. After
+// Apple's Dynamic Island and Live Activities, and the dark surfaces of Raycast and Linear.
 
 /// The outline of every control and of the few filled plates left (pops, covers): a continuous rounded
 /// rectangle, or a plain capsule once the radius reaches half the height.
@@ -19,30 +20,51 @@ struct Plate: InsettableShape {
     func inset(by amount: CGFloat) -> Plate { Plate(radius: radius, inset: inset + amount) }
 }
 
-/// A block of the page: no box, just a rule down its left edge, like a ledger column. The rule of an `active`
-/// block (Claude working, a timer running) takes the accent.
+/// A tile: navy glass with a rim lit from above. The rim of an `active` tile (Claude working, a timer running) turns
+/// blue and a soft blue light falls from its top edge.
 struct CardSurface: ViewModifier {
     var padding: CGFloat = 12
     var active = false
-    /// Stretch to the height on offer (cards side by side); off for blocks that size themselves.
+    /// Stretch to the height on offer (tiles side by side); off for blocks that size themselves.
     var fillHeight = true
 
     func body(content: Content) -> some View {
-        content.padding(.leading, padding).padding(.trailing, 4).padding(.vertical, 4)
+        content.padding(.horizontal, padding).padding(.vertical, padding - 2)
             .frame(maxWidth: .infinity, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
-            .overlay(alignment: .leading) { Rectangle().fill(active ? Palette.accent : Palette.hairline).frame(width: 1) }
+            .background(TileBackground(active: active))
     }
 }
 
-/// What sits behind a button, tab, preset or field: an outline. `on` (selected, hovered, or a block's main
-/// action) fills it.
+/// The glass of a tile, on its own (for the few places that lay out their own content).
+struct TileBackground: View {
+    var active = false
+    var radius: CGFloat = Radius.card
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        shape.fill(LinearGradient(colors: [Palette.surfaceTop, Palette.surfaceBottom], startPoint: .top, endPoint: .bottom))
+            .overlay {
+                if active {
+                    shape.fill(RadialGradient(colors: [Palette.accent.opacity(0.22), .clear], center: .top,
+                                              startRadius: 0, endRadius: 150))
+                }
+            }
+            .overlay(shape.strokeBorder(LinearGradient(
+                colors: active ? [Palette.accent.opacity(0.7), Palette.accent.opacity(0.12)] : [Palette.rimTop, Palette.rimBottom],
+                startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .animation(Motion.smooth, value: active)
+    }
+}
+
+/// What sits behind a button, tab, preset or field: a faint fill that brightens when `on` (selected, hovered, or
+/// a block's main action), with a hairline rim.
 struct ControlPlate: View {
     var radius: CGFloat = Radius.button
     var on = false
 
     var body: some View {
         let shape = Radius.shape(radius)
-        shape.fill(on ? Palette.buttonHi : .clear)
-            .overlay(shape.strokeBorder(on ? Palette.text3 : Palette.hairline, lineWidth: 1))
+        shape.fill(on ? Palette.buttonHi : Palette.button)
+            .overlay(shape.strokeBorder(Color(hex: 0xA9C1FF).opacity(on ? 0.14 : 0.05), lineWidth: 1))
     }
 }
