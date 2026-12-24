@@ -3,30 +3,30 @@ import SwiftUI
 
 // MARK: - Colours & type
 
-/// Black, bone and one ember. Always dark, whatever the system appearance. The surfaces are neutral black and
-/// greys (no tint); they are only ever depth (lines and the fill of something switched on), never text.
+/// Black, ice and one blue. Always dark, whatever the system appearance. The surfaces are black and navy greys;
+/// they are only ever depth (lines and the fill of something switched on), never text.
 enum Palette {
     static let bg = Color.black
     /// The few filled plates: pops' pictures, cover placeholders, chart tracks.
-    static let card = Color(hex: 0x101010)
+    static let card = Color(hex: 0x0C1222)
     /// Controls at rest have no fill (they are outlined); kept for the places that still want a dark fill.
-    static let button = Color(hex: 0x141414)
+    static let button = Color(hex: 0x10182C)
     /// The fill of something on: selected, hovered, a block's main action.
-    static let buttonHi = Color(hex: 0x1F1F1F)
-    /// Bone, from the dragon's belly and horns.
-    static let text = Color(hex: 0xEDE5D8)
-    static let text2 = Color(hex: 0x968D81)
+    static let buttonHi = Color(hex: 0x18233F)
+    /// Cool white.
+    static let text = Color(hex: 0xEAF0FA)
+    static let text2 = Color(hex: 0x8D98AF)
     /// Faintest text (hints, counters); also the outline of something on.
-    static let text3 = Color(hex: 0x665F56)
-    /// Progress and the visualizer.
-    static let silver = Color(hex: 0xCBC0AE)
-    /// The only colour, the amber of the dragon's eye: Claude working, a running timer, usage above 90%.
-    static let accent = Color(hex: 0xF0A22B)
+    static let text3 = Color(hex: 0x5A6681)
+    /// Progress and the visualizer: ice, from the dragon's horns.
+    static let silver = Color(hex: 0xB9CDEB)
+    /// The only colour, the blue of the dragon's scales: Claude working, a running timer, usage above 90%.
+    static let accent = Color(hex: 0x4A90FF)
     static let red = accent
     /// 1 pt lines: rules, outlines.
-    static let hairline = Color(hex: 0x333333)
+    static let hairline = Color(hex: 0x24304C)
     /// The unfilled scales of a scale bar.
-    static let scaleEmpty = Color(hex: 0x1F1F1F)
+    static let scaleEmpty = Color(hex: 0x172038)
 
     // Older names, kept so every view speaks the same palette.
     static let glass = card
@@ -35,11 +35,11 @@ enum Palette {
     static let hover = buttonHi
     static let silverBright = silver
     static let steel = text2
-    static let onSilver = Color(hex: 0x111113)
+    static let onSilver = Color(hex: 0x0B1224)
     static let rose = accent
     static let silverGradient = LinearGradient(colors: [silver, silver], startPoint: .top, endPoint: .bottom)
     static let rim = LinearGradient(colors: [hairline, hairline], startPoint: .top, endPoint: .bottom)
-    static let confetti: [Color] = [.white, silver, text2, accent]
+    static let confetti: [Color] = [.white, silver, Color(hex: 0x8CC4FF), accent]
 
     /// Usage colour: `base` up to 90%, the accent above. (No other warning colour.)
     static func level(_ percent: Double, base: Color, warn: Double = 90) -> Color {
@@ -47,7 +47,7 @@ enum Palette {
     }
 }
 
-/// The Settings window keeps the look it had before the Hearth design (it is not part of this revision).
+/// The Settings window keeps the look it had before the Hearth design, apart from its accent.
 enum SettingsPalette {
     static let card = Color(hex: 0x1C1C1E)
     static let button = Color(hex: 0x2C2C2E)
@@ -59,7 +59,7 @@ enum SettingsPalette {
     static let line = button
     static let steel = text2
     static let onSilver = Color(hex: 0x111113)
-    static let rose = Color(hex: 0xE5322B)
+    static let rose = Color(hex: 0x4A90FF)
     static let silverGradient = LinearGradient(colors: [silver, silver], startPoint: .top, endPoint: .bottom)
     static let rim = LinearGradient(colors: [card, card], startPoint: .top, endPoint: .bottom)
 }
@@ -148,8 +148,8 @@ extension Font {
     static let scale: [CGFloat] = [11, 13, 16, 28, 38]
 
     static func app(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        // Titles and numbers in the system serif (New York); labels and body in SF.
-        size >= 16 ? .system(size: size, weight: weight, design: .serif) : .system(size: size, weight: weight)
+        // Titles and numbers in SF Rounded, like the cartoon dragon; labels and body in SF.
+        size >= 16 ? .system(size: size, weight: weight, design: .rounded) : .system(size: size, weight: weight)
     }
 }
 
