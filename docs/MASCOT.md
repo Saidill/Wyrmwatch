@@ -122,3 +122,27 @@ Urutan di gambar: idle, working, alert, done, flourish, sleep.
 - **Kotak**: semua animasi dipotong dengan kotak yang sama. Jump dan Die melompat lebih tinggi dari kotak, jadi frame di udara diturunkan sampai kepalanya muat. Lompatannya jadi lebih kecil, tapi kepalanya tidak terpotong. Rasio 1,27 : 1 (dulu 1,8 : 1), jadi di notch live naga lebih ramping. "done" dan "flourish" lebih lebar karena tinjunya keluar dari kotak ke kanan.
 - **Yang hilang**: tidak ada api dan tidak ada animasi tidur. Done meninju udara, dan tidur memakai Die. Lihat "Pertanyaan terbuka" di PRD.
 - Total sprite ±400 KB (dulu ±1,2 MB). Bangun dari tidur kini diputar dengan kecepatan normal, karena sheet tidurnya pendek (0,8 detik).
+
+## Putaran keempat: naga Cethiel biru tengah malam (24 Desember 2026)
+
+Naga kartun dari putaran ketiga ditolak pada hari yang sama ("jangan terlalu kartun, jelek"). Permintaannya: naga yang bagus dan serius, tetap tema naga, hitam dengan aksen biru, sebagai bagian dari desain baru yang menyeluruh (Midnight, lihat PRD).
+
+Yang dicari lagi:
+
+| | Lisensi | Gaya | Kenapa tidak |
+| --- | --- | --- | --- |
+| CraftPix "2D Game Dragon Sprite" (naga bersayap, hijau/hitam/merah) | Lisensi CraftPix, berbayar $0,55, tidak boleh redistribusi | Lukisan semi-realistis, ada terbang dan sembur api | Berbayar, dan sprite di repo terhitung redistribusi. Dicatat di "Pertanyaan terbuka" PRD |
+| vinish.dev "Ice Dragon" | CC BY 4.0 | Render 3D, sudah biru es | 12 frame idle pada 6 fps (patah-patah), dan ekornya sangat panjang sehingga di 24 pt jadi garis tipis |
+| Cethiel "Dragon Sprite - Animated" (HD) | Berbayar $5 | Sama dengan versi gratis, plus Roar, Sleeping, Waking Up | Berbayar; versi gratisnya sudah cukup |
+| Elthen "Elder Dragon" (ada varian biru) | Berbayar $5 | Pixel art 192 × 96 | Pixel art |
+
+**Dipilih:** naga Cethiel yang sama dengan putaran pertama dan kedua (CC0, 60 fps, satu-satunya dengan gerakan yang benar-benar halus), diwarnai ulang untuk Midnight:
+
+![State pada 96, 48 dan 24 px](mascot/midnight-states.png)
+
+Urutan di gambar: idle, working, alert, done (api biru), flourish, sleep.
+
+- **Sisik**: kecerahan render dipetakan ke gradasi `#04091A` → `#11234F` → `#264EAA` → `#5A92FC` → `#BED6FF`. Bagian gelap jadi navy tengah malam, tepi yang terkena cahaya jadi biru elektrik. Gradasi ini dipilih dari tiga varian; yang lebih gelap terlalu redup di 24 pt.
+- **Perut, tanduk, cakar**: dari warna tulang jadi biru es. **Mata**: dari amber jadi biru menyala (`#78D2FF`).
+- **Api**: "Lots of game effects" yang sama, hue-nya diputar ke ±210° (biru aksen); intinya tetap putih.
+- Pemetaan state, flourish, dan ukuran sheet sama dengan putaran kedua. Total ±1,1 MB.

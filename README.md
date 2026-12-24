@@ -29,13 +29,13 @@ When it's closed, the notch shows what matters in a slim "live" strip: the masco
 
 On a screen without a notch (an external monitor), the app draws one: a small black pill at the top that opens the same way. Display modes are Auto, Notch, Menu bar and All screens. In Menu bar mode the app lives in a popover under a menu bar icon instead.
 
-The look is black with no boxes: blocks are marked by a thin rule down their left edge, controls are outlines that fill only when they are on, and numbers and titles are set in SF Rounded. Text is cool white, five sizes on a 4 pt grid. Three things are its own:
+The look is called Midnight, after Apple's Dynamic Island and the dark surfaces of Raycast and Linear: pure black, with each block a tile of deep navy glass lit from above by a 1 pt rim. Controls are filled capsules that brighten when they are on, the tabs sit on a capsule with a pill that glides to the active one, and numbers and titles are set in SF Rounded. Text is cool white, five sizes on a 4 pt grid. Three things are its own:
 
 - **Ember Edge**: while Claude works, the bottom edge of the notch is a thin blue line with a glow drifting along it; while Claude waits for you it pulses white. Idle, there's nothing.
-- **The dragon on its ground line**: the mascot stands on a line under the header, left of the tabs, and on the left of the live notch. It's a chubby blue cartoon dragon: it sleeps, stands watch, walks while Claude works, hops when Claude needs you, and punches the air when a session is done. While it watches it throws a jab now and then.
-- **Scale bars**: every progress bar is a row of small overlapping scales that light up one by one.
+- **The dragon**: a midnight-blue dragon with ice-blue horns and glowing eyes stands left of the tabs and on the left of the live notch. It sleeps, stands watch, paces while Claude works, crouches when Claude needs you, and breathes blue fire when a session is done. While it watches it rears up now and then.
+- **Glow bars**: every progress bar is a smooth capsule with a blue gradient that glows faintly (white for the song).
 
-Surfaces are black and navy greys. The only colour is the dragon's blue (#4A90FF), and only for what is running: Claude working, a timer going, the Ember Edge, and usage above 90%. Repeating animations run in Core Animation, so the app does no work per frame. Nothing animates unless it's on screen, and Reduce Motion (or Settings → System → Always reduce motion) turns all repeating animation off. See [docs/DESIGN-REVIEW.md](docs/DESIGN-REVIEW.md) for the design critique.
+The accent is electric blue (#4F8CFF), used for what is running and what is selected; coral (#FF7A66) appears only for usage over 90% or a reset close by. Blue is for what is running: Claude working, a timer going, the Ember Edge, and usage above 90%. Repeating animations run in Core Animation, so the app does no work per frame. Nothing animates unless it's on screen, and Reduce Motion (or Settings → System → Always reduce motion) turns all repeating animation off. See [docs/DESIGN-REVIEW.md](docs/DESIGN-REVIEW.md) for the design critique.
 
 ## Claude in the background
 
@@ -126,15 +126,15 @@ No Xcode project is needed. It's a plain Swift package.
 
 ## The mascot
 
-The dragon comes from ["Knight, Princess and Dragon 2"](https://akylrum.itch.io/kdp2) by akylrum (CC0): a hand-drawn cartoon dragon. `scripts/make-dragon-atlas.py` turns the original frames into one sprite sheet per animation in `Resources/Dragon` (20 to 24 fps, 96 px high, about 400 KB in total), described by `dragon.json`. The script also recolours it (red scales to blue, brown bracers to steel; eyes, horns, belly and claws are kept) and lowers its hops so they fit the notch.
+The dragon is ["Dragon - Fully Animated"](https://opengameart.org/content/dragon-fully-animated) by Cethiel (CC0): a rendered dragon with 60 fps animations. `scripts/make-dragon-atlas.py` turns the original frames into one sprite sheet per animation in `Resources/Dragon` (30 fps, 96 px high, about 1.1 MB in total), described by `dragon.json`. The script also recolours it for the Midnight design (its scales on a ramp from midnight to electric blue, the belly, horns and claws ice, the amber eyes a glowing blue) and adds the flame, from ["Lots of game effects"](https://opengameart.org/node/52692) by Soluna Software (CC0), turned blue.
 
 | State | When | Animation |
 | --- | --- | --- |
-| peek | nothing going on | Idle (loop); every 30 to 60 seconds Attack once (a jab) |
-| working | Claude is working | Walk (loop) |
-| alert | Claude is waiting for you | Jump (loop, small hops) |
-| done | a session just finished | Attack2: lunges and punches the air, once, then back to Idle |
-| sleep | no input for 5 minutes | flops over (Die), then breathes slowly |
+| peek | nothing going on | Idle (loop); every 30 to 60 seconds Attack 2 once (rears up and strikes) |
+| working | Claude is working | Walking (loop) |
+| alert | Claude is waiting for you | Idle Battle (loop) |
+| done | a session just finished | Attack 1 with the flame: draws back and breathes blue fire, once, then back to Idle |
+| sleep | no input for 5 minutes | lies down (the end of Death), then breathes slowly |
 | wake | leaving sleep | the lie-down played backwards |
 
 `DragonSpriteView` shows a sheet on one `CALayer` and steps through the frames with a keyframe animation on `contentsRect`, so the render server does the work and nothing is redrawn per frame. States crossfade in 150 ms. Nothing plays while the notch is closed or Reduce Motion is on.
@@ -143,5 +143,6 @@ Why this dragon, and what it was compared with: [docs/MASCOT.md](docs/MASCOT.md)
 
 ## Credits
 
-- Mascot: the dragon of ["Knight, Princess and Dragon 2"](https://akylrum.itch.io/kdp2) by [akylrum](https://akylrum.itch.io), CC0, recoloured blue. No attribution is required; it is credited here and in the app's About panel (right-click the notch) anyway.
+- Mascot: ["Dragon - Fully Animated"](https://opengameart.org/content/dragon-fully-animated) by [Cethiel](https://opengameart.org/users/cethiel), CC0, recoloured. No attribution is required; it is credited here and in the app's About panel (right-click the notch) anyway.
+- The dragon's flame: ["Lots of game effects"](https://opengameart.org/node/52692) by [Soluna Software](https://opengameart.org/users/soluna-software), CC0.
 - Now playing from other apps: [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg and contributors, BSD 3-Clause licence (see `Vendor/mediaremote-adapter/LICENSE`, also shipped in the app as `mediaremote-adapter-LICENSE`).

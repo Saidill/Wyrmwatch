@@ -1,39 +1,27 @@
 import SwiftUI
 
-/// The Wyrmwatch progress bar: a row of small overlapping scales (8 pt). Filled scales are silver (or `color`),
-/// the rest #2C2C2E. When the value grows, the newly filled scales light one after another, 20 ms apart.
-/// (Kept under its old name so every bar in the app draws this way.)
+/// The progress bar: a smooth capsule in a faint track, filled with a gradient of `color` that glows a little.
+/// It glides when the value changes. `height` is the row it sits in; the bar itself is three quarters of it.
 struct ThinBar: View {
     let fraction: Double
-    var color: Color = Palette.silver
+    var color: Color = Palette.accent
     var height: CGFloat = 8
-    @State private var shown = 0
-    @State private var from = 0
-    @Environment(\.reduceMotion) private var reduceMotion
 
-    /// Scale width and step: each scale overlaps the one before by a third.
-    private var scale: CGFloat { height }
-    private var step: CGFloat { height * 2 / 3 }
+    private var value: CGFloat { CGFloat(min(max(fraction, 0), 1)) }
 
     var body: some View {
         GeometryReader { geo in
-            let count = max(1, Int((geo.size.width - scale) / step) + 1)
-            let target = Int((min(max(fraction, 0), 1) * Double(count)).rounded())
+            let bar = max(3, (height * 0.75).rounded())
             ZStack(alignment: .leading) {
-                ForEach(0..<count, id: \.self) { i in
-                    ScaleShape()
-                        .fill(i < shown ? color : Palette.scaleEmpty)
-                        .overlay(ScaleShape().stroke(Palette.bg, lineWidth: 1))
-                        .frame(width: scale, height: height)
-                        .offset(x: CGFloat(i) * step)
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.12).delay(Double(max(0, i - from)) * 0.02), value: shown)
-                }
+                Capsule().fill(Palette.scaleEmpty)
+                Capsule()
+                    .fill(LinearGradient(colors: [color.opacity(0.65), color], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: value > 0 ? max(bar, geo.size.width * value) : 0)
+                    .shadow(color: color.opacity(0.45), radius: 4)
             }
-            .onAppear { shown = target; from = target }
-            .onChange(of: target) { old, new in
-                from = min(old, new)
-                shown = new
-            }
+            .frame(height: bar)
+            .frame(maxHeight: .infinity)
+            .animation(Motion.smooth, value: value)
         }
         .frame(height: height)
         .accessibilityElement()
@@ -41,22 +29,7 @@ struct ThinBar: View {
     }
 }
 
-/// One scale: flat on top, rounded below, like a fish scale seen from the side.
-struct ScaleShape: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX, y: r.minY + r.height * 0.15))
-        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + r.height * 0.15), control: CGPoint(x: r.midX, y: r.minY - r.height * 0.15))
-        p.addCurve(to: CGPoint(x: r.midX, y: r.maxY), control1: CGPoint(x: r.maxX, y: r.minY + r.height * 0.7),
-                   control2: CGPoint(x: r.midX + r.width * 0.3, y: r.maxY))
-        p.addCurve(to: CGPoint(x: r.minX, y: r.minY + r.height * 0.15), control1: CGPoint(x: r.midX - r.width * 0.3, y: r.maxY),
-                   control2: CGPoint(x: r.minX, y: r.minY + r.height * 0.7))
-        p.closeSubpath()
-        return p
-    }
-}
-
-/// Round button with an SF Symbol: #24262B at rest, #3A3D44 on hover.
+/// Round button with an SF Symbol: a faint white fill, brighter on hover.
 struct RoundButton: View {
     let systemName: String
     var diameter: CGFloat = 30
@@ -102,7 +75,7 @@ struct GlyphButton: View {
     }
 }
 
-/// Capsule chip: #24262B, silver text.
+/// Capsule chip: a faint fill; the selected one is blue.
 struct NotchChip: View {
     let title: String
     var selected = false
@@ -117,7 +90,7 @@ struct NotchChip: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, minHeight: 28)
-                .background(Capsule().fill(selected ? Palette.silver : (hovering ? Palette.buttonHi : Palette.button)))
+                .background(Capsule().fill(selected ? Palette.accent : (hovering ? Palette.buttonHi : Palette.button)))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -141,7 +114,7 @@ struct SeekRow: View {
                     .frame(width: 32, alignment: .leading)
                     .probe(probePrefix.map { $0 + "elapsed" } ?? "")
                 GeometryReader { geo in
-                    ThinBar(fraction: now / duration)
+                    ThinBar(fraction: now / duration, color: Palette.text)
                         .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 0)
@@ -187,7 +160,8 @@ extension ButtonStyle where Self == Pressable {
     static var pressable: Pressable { Pressable() }
 }
 
-/// A button inside a card: #2C2C2E (or #3A3A3C when `active`), radius 10. Shows a symbol and/or a title.
+/// A button inside a tile (radius 11): a faint fill, brighter when hovered; an `active` one (the tile's main
+/// action) is solid blue. Shows a symbol and/or a title.
 struct CardButton: View {
     var systemName: String?
     var title: String?
@@ -205,7 +179,15 @@ struct CardButton: View {
             }
             .foregroundStyle(Palette.text)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-            .background(ControlPlate(radius: Radius.button, on: active || hovering))
+            .background {
+                if active {
+                    Radius.shape(Radius.button)
+                        .fill(LinearGradient(colors: [Palette.accent, Palette.accentDeep], startPoint: .top, endPoint: .bottom))
+                        .brightness(hovering ? 0.06 : 0)
+                } else {
+                    ControlPlate(radius: Radius.button, on: hovering)
+                }
+            }
             .contentShape(Radius.shape(Radius.button))
         }
         .buttonStyle(.pressable)
@@ -214,7 +196,7 @@ struct CardButton: View {
     }
 }
 
-/// A preset tile (radius 11, 34 pt tall).
+/// A preset (radius 12, 32 pt tall); the selected one has a blue rim.
 struct PresetButton: View {
     let title: String
     var selected = false
@@ -230,6 +212,7 @@ struct PresetButton: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32)
                 .background(ControlPlate(radius: Radius.preset, on: selected || hovering))
+                .overlay { if selected { Radius.shape(Radius.preset).strokeBorder(Palette.accent.opacity(0.8), lineWidth: 1) } }
                 .contentShape(Radius.shape(Radius.preset))
         }
         .buttonStyle(.pressable)

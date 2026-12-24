@@ -406,3 +406,19 @@ Hasil (sesi Claude ini aktif selama pengukuran): closed ±0,1–1%, live 0,9–1
 **Cek manual**
 - Naga biru di notch live dan di header, pada kecerahan layar rendah.
 - Tinju "done" di notch live (sebagian bisa tertutup kamera).
+
+## Desain Midnight dan naga biru tengah malam (`feat/midnight-design`)
+
+- Permintaan pengguna (24 Des 2026): ganti seluruh desain ("grand design") dengan referensi modern dari luar, tetap tema naga, hitam dengan aksen biru/navy, dan naganya jangan kartun. Pengguna minta langsung dibuat tanpa ditanya pilihan.
+- Referensi: Dynamic Island dan Live Activities Apple, NotchNook (Liquid Glass) dan Alcove, Raycast (kaca biru), Linear.
+- `Design.swift`: `CardSurface` jadi tile kaca navy dengan tepi yang terang di atas (`TileBackground`); tile aktif bertepi biru dan bercahaya dari atas. `ControlPlate` jadi isi pudar, bukan garis.
+- `NotchControls.swift`: `ThinBar` jadi glow bar halus (gradasi, sedikit bayangan biru); `CardButton` aktif jadi biru solid bergradasi; preset terpilih bertepi biru; chip terpilih biru.
+- Header: tab di atas kapsul dengan pill yang meluncur (`matchedGeometryEffect`), garis tanah dihapus. Daftar lagu di tab Music sekarang di dalam tile, dan lagu yang diputar diberi latar biru pudar.
+- `Palette`: tile `#111A2D` → `#0A101D`, aksen `#4F8CFF`/`#2A5BDE`, coral `#FF7A66` untuk usage ≥ 90 % (dulu memakai aksen). Settings ikut palet Midnight.
+- Naga: kembali ke Cethiel (CC0), diwarnai biru tengah malam dengan api biru (`make-dragon-atlas.py` versi Cethiel dipulihkan dan diberi pewarnaan baru). Naga kartun dari `feat/cartoon-dragon` dilepas, dan bangun dari tidur kembali 1,6×.
+- Screenshot di `docs/screenshots/` masih tema lama.
+
+**Cek manual**
+- Kontras tile dan tepi di kecerahan layar rendah.
+- Naga biru di notch live dan di pop "sesi selesai" (24 pt).
+- Pill tab yang meluncur, dan tombol play/Start yang biru.

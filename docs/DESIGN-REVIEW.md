@@ -59,7 +59,7 @@ Three decisions carry it:
 2. **Controls are outlines.** A control fills only when it is on: selected, hovered, or the block's main action.
 3. **Numbers and titles are in the system serif** (New York, 16 pt and up); labels and body stay in SF.
 
-Colour: black; navy greys only as depth (lines `#24304C`, fill of something on `#18233F`; violet-black until 17 Nov 2026, neutral grey until 24 Dec 2026, both changed at the owner's request); text in cool white `#EAF0FA`; one accent, the blue of the dragon's scales, `#4A90FF`, only for what is running or over 90%.
+Colour (since 24 Dec 2026, the Midnight design; this review was written for Hearth): black, navy glass tiles, text in cool white `#F2F5FB`, one electric blue `#4F8CFF` for what is running or selected, coral `#FF7A66` only for usage over 90%.
 
 The dragon left the camera gap, where a real camera hid it. It stands on a ground line under the header, to the left of the tabs; the self-test checks it stays clear of the camera.
 

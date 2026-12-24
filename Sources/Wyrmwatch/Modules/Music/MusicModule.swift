@@ -253,7 +253,7 @@ struct Scrubber: View {
             VStack(spacing: 4) {
                 GeometryReader { geo in
                     // A scale bar, like every other progress bar.
-                    ThinBar(fraction: min(now / duration, 1))
+                    ThinBar(fraction: min(now / duration, 1), color: Palette.text)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0)

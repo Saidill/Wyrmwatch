@@ -66,7 +66,7 @@ private struct ClaudeCard: View {
                 .animation(Motion.smooth, value: percent)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            ThinBar(fraction: (percent ?? 0) / 100, color: Palette.level(percent ?? 0, base: Palette.silver))
+            ThinBar(fraction: (percent ?? 0) / 100, color: Palette.level(percent ?? 0, base: Palette.accent))
                 .probe("home.claude.bar")
             Text(statusLine).cardLabel()
                 .frame(height: HomePage.footer, alignment: .leading)
@@ -112,7 +112,7 @@ private struct MusicCard: View {
                     }
                     Spacer(minLength: 6)
                     TimelineView(.animation(minimumInterval: 1, paused: paused || !bridge.isPlaying)) { context in
-                        ThinBar(fraction: bridge.currentPosition(at: context.date) / max(track.duration, 1))
+                        ThinBar(fraction: bridge.currentPosition(at: context.date) / max(track.duration, 1), color: Palette.text)
                     }
                     .frame(height: 8)
                     .probe("home.progress")

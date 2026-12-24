@@ -63,7 +63,7 @@ struct ExpandedPanel: View {
     }
 
     /// The dragon and the tabs on the left, the camera in the middle (left empty: a real camera hides whatever
-    /// is there), the clock on the right. A ground line runs under all of it; the dragon stands on it.
+    /// is there), the clock on the right.
     private var header: some View {
         HStack(spacing: 0) {
             HStack(spacing: 8) {
@@ -86,7 +86,6 @@ struct ExpandedPanel: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .frame(height: notch.height)
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.hairline).frame(height: 1).offset(y: 1) }
     }
 
     private var wyrmState: WyrmState {
@@ -115,21 +114,23 @@ struct ExpandedPanel: View {
     }
 }
 
-/// Four icon tabs (16 pt icons in 28 × 28), no boxes: the active one is bone-white with a short bar on the
-/// header's ground line under it.
+/// Four icon tabs (16 pt icons in 28 × 28) on a faint capsule; a brighter pill glides under the active one.
 private struct TabBar: View {
     @Binding var selection: NotchTab
+    @Namespace private var ns
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(NotchTab.allCases) { tab in
                 Button { withAnimation(Motion.quick) { selection = tab } } label: {
                     tab.icon()
                         .frame(width: 16, height: 16)
                         .foregroundStyle(selection == tab ? Palette.text : Palette.text2)
                         .frame(width: 28, height: 28)
-                        .overlay(alignment: .bottom) {
-                            if selection == tab { Rectangle().fill(Palette.text).frame(width: 16, height: 2).offset(y: 4) }
+                        .background {
+                            if selection == tab {
+                                Capsule().fill(Palette.buttonHi).matchedGeometryEffect(id: "tab", in: ns)
+                            }
                         }
                         .contentShape(Rectangle())
                 }
@@ -138,5 +139,7 @@ private struct TabBar: View {
                 .accessibilityLabel(tab.title)
             }
         }
+        .padding(2)
+        .background(Capsule().fill(Palette.button))
     }
 }
