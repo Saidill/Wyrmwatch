@@ -440,8 +440,7 @@ final class NotchMenuTarget: NSObject {
 @MainActor
 enum AboutPanel {
     static let credits = """
-        Dragon: "Dragon - Fully Animated" by Cethiel (opengameart.org), CC0.
-        Its flame: "Lots of game effects" by Soluna Software (opengameart.org), CC0.
+        Dragon: from "Knight, Princess and Dragon 2" by akylrum (itch.io), CC0, recoloured blue.
         Now playing from other apps: mediaremote-adapter by Jonas van den Berg and contributors, BSD 3-Clause.
         """
 

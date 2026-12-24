@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Builds the mascot's sprite atlases (Resources/Dragon) from "Dragon - Fully Animated" by Cethiel (CC0), with
-the flame of "Lots of game effects" (Fire01.png, CC0) for its breath.
+"""Builds the mascot's sprite atlases (Resources/Dragon) from the dragon of "Knight, Princess and Dragon 2" by
+akylrum (CC0 1.0), recoloured blue.
 
-The originals are not in the repo. Download and unzip https://opengameart.org/content/dragon-fully-animated
-(137 MB, 60 fps, 725 x 445) and get Fire01.png from https://opengameart.org/node/52692, then:
+The originals are not in the repo. Download KnightPrincessAndDragon2.zip (60 MB, free) from
+https://akylrum.itch.io/kdp2, unzip it, then:
 
-    python3 scripts/make-dragon-atlas.py "<folder>/Dragon - Fully Animated" "<folder>/Fire01.png"
+    python3 scripts/make-dragon-atlas.py "<folder>/MaximumBounds/Dragon"
 
 Needs Pillow. Every animation is cut to the same box (so the dragon stands on the same spot in all of them),
-halved to 30 fps, scaled to 2x the largest size it is shown at, recoloured (black scales; the belly, horns,
-claws and eyes keep their colour), turned to face right, and packed into one grid per animation. "done" is wider
-than the rest: the flame leaves the frame on the right. dragon.json describes the grids.
+scaled to 2x the largest size it is shown at (48 pt), recoloured (red scales to blue, the brown bracers to steel;
+eyes, horns, belly and claws keep their colour) and packed into one grid per animation. The hops of "alert" and
+"sleep" are lowered to fit the box. "done" and "flourish" are wider than the rest: the punch reaches out on the
+right. dragon.json describes the grids.
 """
 import json
 import os
@@ -19,97 +20,76 @@ import sys
 from PIL import Image, ImageChops
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Resources", "Dragon")
-# One box around the dragon in every frame that is used (measured over all of them).
-BOX = (108, 46, 708, 378)
+# One box around the dragon (source pixels of the 521 x 364 frames), measured over the frames that are used.
+LEFT, TOP, RIGHT, BOTTOM = 0, 68, 330, 328
+WIDE_RIGHT = 466  # the punch of the two attacks
 HEIGHT = 96  # pixels: 2x the tallest the dragon is shown (48 pt)
-FPS = 30
-# name: (source folder, first frame, last frame (1-based, inclusive), loops)
+# name: (source animation, fps, loops, wide)
 ANIMATIONS = {
-    "idle": ("Idle", 1, 160, True),            # 161 is the first frame again
-    "working": ("Walking", 1, 161, True),
-    "alert": ("Idle Battle", 1, 139, True),    # 140 is the first frame again
-    "done": ("Attack 1", 1, 161, False),       # draws back, then breathes fire, once
-    "flourish": ("Attack 2", 1, 202, False),   # rears up and strikes: now and then while idle
-    "sleep": ("Death", 127, 301, False),       # lies down and settles; played backwards to wake
+    "idle": ("Idle", 24, True, False),
+    "working": ("Walk", 24, True, False),
+    "alert": ("Jump", 24, True, False),       # hops for your attention
+    "done": ("Attack2", 20, False, True),     # lunges and punches the air, once
+    "flourish": ("Attack", 20, False, True),  # a jab now and then while idle
+    "sleep": ("Die", 24, False, False),       # flops over and lies there; played backwards to wake
 }
-GAMMA, GAIN = 0.75, 1.15
-# The body: this much of its colour removed, then darkened (gamma) and tinted a little cold.
-DESATURATE, BODY_GAMMA, BODY_TINT = 0.85, 1.15, (0.92, 0.94, 1.0)
-# The flame: on between these source frames of "done", fading in and out over RAMP frames; it runs EXTRA pixels
-# past the dragon's box.
-FIRE_ON, FIRE_OFF, RAMP, EXTRA, FLAME = 58, 104, 8, 80, 96
+# Pillow's HSV hues run 0-255. Reds sit at the two ends; the bracers are orange-brown.
+RED = lambda h: h >= 235 or h <= 14
+BROWN = lambda h: 15 <= h <= 42
+BLUE_HUE, BLUE_SAT = 150, 0.82    # about 212 degrees: a clear, slightly soft blue
+STEEL_HUE, STEEL_SAT = 155, 0.38  # the bracers: a greyed navy
+BLUE_GAIN = 1.06                  # blue reads darker than red at the same value
 
 
-def lut(f):
-    return [max(0, min(255, int(f(i / 255) * 255))) for i in range(256)]
+def mask(channel, test):
+    return channel.point([255 if test(i) else 0 for i in range(256)])
 
 
-def smooth(lo, hi):
-    def f(v):
-        x = max(0.0, min(1.0, (v * 255 - lo) / (hi - lo)))
-        return x * x * (3 - 2 * x)
-    return lut(f)
-
-
-def tone(image):
-    """Lifts the render (it is very dark), then turns the scales black. Light parts (belly, horns, claws) and the
-    eyes keep their colour."""
-    table = lut(lambda v: (v ** GAMMA) * GAIN)
-    r, g, b, alpha = image.split()
-    rgb = Image.merge("RGB", (r.point(table), g.point(table), b.point(table)))
-    grey = rgb.convert("L")
-    body = Image.blend(rgb, Image.merge("RGB", (grey, grey, grey)), DESATURATE)
-    body = Image.merge("RGB", tuple(c.point(lut(lambda v, k=k: (v ** BODY_GAMMA) * k)) for c, k in zip(body.split(), BODY_TINT)))
-    _, s, v = rgb.convert("HSV").split()
-    eye = ImageChops.multiply(s.point(smooth(150, 200)), v.point(smooth(120, 170)))
-    out = Image.composite(rgb, body, ImageChops.lighter(v.point(smooth(120, 185)), eye)).convert("RGBA")
+def recolour(image):
+    alpha = image.getchannel("A")
+    h, s, v = image.convert("RGB").convert("HSV").split()
+    saturated = s.point([255 if i > 70 else 0 for i in range(256)])
+    red = ImageChops.multiply(mask(h, RED), saturated)
+    brown = ImageChops.multiply(mask(h, BROWN), saturated)
+    h = Image.composite(h.point(lambda _: BLUE_HUE), h, red)
+    h = Image.composite(h.point(lambda _: STEEL_HUE), h, brown)
+    s = Image.composite(s.point(lambda i: int(i * BLUE_SAT)), s, red)
+    s = Image.composite(s.point(lambda i: int(i * STEEL_SAT)), s, brown)
+    v = Image.composite(v.point(lambda i: min(255, int(i * BLUE_GAIN))), v, red)
+    out = Image.merge("HSV", (h, s, v)).convert("RGB").convert("RGBA")
     out.putalpha(alpha)
     return out
 
 
-def flames(path):
-    """The 32 frames of the flame, lying on their side: base on the left, tongue to the right."""
-    sheet = Image.open(path).convert("RGBA")
-    cells = [sheet.crop((c * 128, r * 256, c * 128 + 128, r * 256 + 256)) for r in range(4) for c in range(8)]
-    box = [128, 256, 0, 0]
-    for cell in cells:
-        l, t, r, b = cell.getbbox()
-        box = [min(box[0], l), min(box[1], t), max(box[2], r), max(box[3], b)]
-    return [cell.crop(tuple(box)).rotate(-90, expand=True) for cell in cells]
+def frames_of(source, animation):
+    names = sorted(f for f in os.listdir(source) if f.startswith(f"Dragon-{animation}_") and f.endswith(".png"))
+    return [Image.open(os.path.join(source, name)).convert("RGBA") for name in names]
 
 
-def breathe(frame, flame, strength):
-    """The frame, EXTRA wider, with the flame at the snout (the dragon's right-most point)."""
-    canvas = Image.new("RGBA", (frame.width + EXTRA, frame.height), (0, 0, 0, 0))
-    canvas.alpha_composite(frame, (0, 0))
-    if strength <= 0:
-        return canvas
-    right = frame.getbbox()[2]
-    tip = frame.crop((right - 4, 0, right, frame.height)).getbbox()
-    length = max(1, round(FLAME * strength))
-    flame = flame.resize((length, max(1, round(flame.height * length / flame.width))), Image.LANCZOS)
-    canvas.alpha_composite(flame, (right - 5, max(0, (tip[1] + tip[3]) // 2 - flame.height // 2)))
-    return canvas
+def lowered(frame):
+    """A frame whose top leaves the box (the dragon in the air) moved down until it fits, as far as the ground
+    allows: the hop gets smaller instead of losing its head."""
+    box = frame.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
+    if not box or box[1] >= TOP:
+        return frame
+    shift = min(TOP - box[1], max(0, BOTTOM - box[3]))
+    moved = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+    moved.alpha_composite(frame, (0, shift))
+    return moved
 
 
-def main(source, fire):
+def main(source):
     os.makedirs(OUT, exist_ok=True)
-    width = round((BOX[2] - BOX[0]) * HEIGHT / (BOX[3] - BOX[1]))
+    scale = HEIGHT / (BOTTOM - TOP)
+    width = round((RIGHT - LEFT) * scale)
     manifest = {"frameWidth": width, "frameHeight": HEIGHT, "scale": 2, "animations": {}}
-    flame = flames(fire)
-    for name, (folder, first, last, loop) in ANIMATIONS.items():
-        numbers = list(range(first, last + 1, 2))
-        if not loop and numbers[-1] != last:
-            numbers.append(last)
+    for name, (animation, fps, loop, wide) in ANIMATIONS.items():
+        right = WIDE_RIGHT if wide else RIGHT
+        cell = round((right - LEFT) * scale)
         frames = []
-        for number in numbers:
-            image = Image.open(os.path.join(source, folder, f"{number:03d}.png")).convert("RGBA").crop(BOX)
-            image = tone(image.resize((width, HEIGHT), Image.LANCZOS)).transpose(Image.FLIP_LEFT_RIGHT)
-            if name == "done":
-                strength = min(1.0, (number - FIRE_ON) / RAMP, (FIRE_OFF - number) / RAMP)
-                image = breathe(image, flame[len(frames) % len(flame)], strength)
-            frames.append(image)
-        cell = frames[0].width
+        for frame in frames_of(source, animation):
+            frame = lowered(frame).crop((LEFT, TOP, right, BOTTOM)).resize((cell, HEIGHT), Image.LANCZOS)
+            frames.append(recolour(frame))
         columns = 1
         while columns * columns < len(frames):
             columns += 1
@@ -117,12 +97,11 @@ def main(source, fire):
         atlas = Image.new("RGBA", (columns * cell, rows * HEIGHT), (0, 0, 0, 0))
         for index, frame in enumerate(frames):
             atlas.paste(frame, ((index % columns) * cell, (index // columns) * HEIGHT))
-        # 256 colours with alpha: the dragon is a handful of greys and bone, and this cuts the files to about a third.
         atlas = atlas.quantize(colors=256, method=Image.FASTOCTREE, dither=Image.NONE)
         file = f"{name}.png"
         atlas.save(os.path.join(OUT, file), optimize=True)
         manifest["animations"][name] = {"file": file, "columns": columns, "rows": rows, "frames": len(frames),
-                                        "fps": FPS, "loop": loop}
+                                        "fps": fps, "loop": loop}
         if cell != width:
             manifest["animations"][name]["frameWidth"] = cell
         print(name, len(frames), "frames", f"{columns}x{rows}", os.path.getsize(os.path.join(OUT, file)) // 1024, "KB")
@@ -132,6 +111,6 @@ def main(source, fire):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 2:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1])

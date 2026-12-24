@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Draws the app icon (a notch with a red dot, on a dark tile) at 1024 × 1024 and quits.
+/// Draws the app icon (a notch with a blue dot, on a navy tile) at 1024 × 1024 and quits.
 /// Used by scripts/build-app.sh: <exe> --render-icon <out.png>
 @MainActor
 enum IconRenderer {
@@ -10,17 +10,17 @@ enum IconRenderer {
         guard let i = args.firstIndex(of: "--render-icon"), args.count > i + 1 else { return }
         let tile = RoundedRectangle(cornerRadius: 185, style: .continuous)
         let icon = ZStack {
-            tile.fill(LinearGradient(colors: [Color(hex: 0x1C1D20), .black], startPoint: .top, endPoint: .bottom))
-                .overlay(tile.strokeBorder(Color(hex: 0x2A2B2F), lineWidth: 4))
+            tile.fill(LinearGradient(colors: [Color(hex: 0x132447), Color(hex: 0x060A14)], startPoint: .top, endPoint: .bottom))
+                .overlay(tile.strokeBorder(Color(hex: 0x24304C), lineWidth: 4))
                 .frame(width: 824, height: 824)
-            // The notch, with the red "watching" dot beside it.
+            // The notch, with the blue "watching" dot beside it.
             UnevenRoundedRectangle(bottomLeadingRadius: 90, bottomTrailingRadius: 90, style: .continuous)
                 .fill(Color.black)
                 .overlay(UnevenRoundedRectangle(bottomLeadingRadius: 90, bottomTrailingRadius: 90, style: .continuous)
-                    .strokeBorder(Color(hex: 0x3A3A3C), lineWidth: 6))
+                    .strokeBorder(Color(hex: 0x2E3D60), lineWidth: 6))
                 .frame(width: 560, height: 230)
                 .offset(y: -297)
-            Circle().fill(Color(hex: 0xE5322B)).frame(width: 64, height: 64).offset(x: 0, y: -297)
+            Circle().fill(Color(hex: 0x4A90FF)).frame(width: 64, height: 64).offset(x: 0, y: -297)
         }
         .frame(width: 1024, height: 1024)
         let renderer = ImageRenderer(content: icon)

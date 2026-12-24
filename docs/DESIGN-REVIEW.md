@@ -55,11 +55,11 @@ The complaint was that the app felt like a generic iOS widget: flat surfaces eve
 
 Three decisions carry it:
 
-1. **No boxes.** A block is content with a 1 pt rule down its left edge. The rule of a block that is running (Claude working, a timer going) is amber.
+1. **No boxes.** A block is content with a 1 pt rule down its left edge. The rule of a block that is running (Claude working, a timer going) is blue.
 2. **Controls are outlines.** A control fills only when it is on: selected, hovered, or the block's main action.
 3. **Numbers and titles are in the system serif** (New York, 16 pt and up); labels and body stay in SF.
 
-Colour: black; neutral greys only as depth (lines `#333333`, fill of something on `#1F1F1F`; violet-black until 17 Nov 2026, changed at the owner's request); text in bone `#EDE5D8` from the dragon's belly and horns; one accent, the amber of its eye, `#F0A22B`, only for what is running or over 90%. Red is gone.
+Colour: black; navy greys only as depth (lines `#24304C`, fill of something on `#18233F`; violet-black until 17 Nov 2026, neutral grey until 24 Dec 2026, both changed at the owner's request); text in cool white `#EAF0FA`; one accent, the blue of the dragon's scales, `#4A90FF`, only for what is running or over 90%.
 
 The dragon left the camera gap, where a real camera hid it. It stands on a ground line under the header, to the left of the tabs; the self-test checks it stays clear of the camera.
 
@@ -96,7 +96,7 @@ Performance with the new design (`--perf`, display awake): closed 0.23%, live 0.
 | Motion | Why |
 |--------|-----|
 | Notch opens and closes (`Motion.open` / `close`) | Shows where the panel comes from and goes back to. |
-| Ember Edge: an ember moving along an amber edge / a slow bone-white pulse | Claude working or waiting can be seen from the corner of the eye. |
+| Ember Edge: a glow moving along a blue edge / a slow white pulse | Claude working or waiting can be seen from the corner of the eye. |
 | Dragon: stands, paces while Claude works, crouches while it waits, strikes once on done, lies down when idle | The same status, without text; the strike marks the one moment worth celebrating. |
 | Scale bar: scales light one by one (20 ms) | A change in progress reads as a count, not a jump. |
 | Cards come in 30 ms apart | Shows the reading order. |

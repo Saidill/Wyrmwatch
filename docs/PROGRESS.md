@@ -392,3 +392,17 @@ Hasil (sesi Claude ini aktif selama pengukuran): closed ±0,1–1%, live 0,9–1
 **Cek manual**
 - Api di notch live (sebagian tertutup kamera) dan di header (melewati ikon Home selama ±1,5 detik).
 - Naga hitam di kecerahan layar rendah.
+
+## Naga kartun biru dan tema navy (`feat/cartoon-dragon`)
+
+- Permintaan pengguna (24 Des 2026): naga lebih kartun dan menarik, aksen navy/biru, tampilan lebih modern, dan naganya dicari, bukan digambar sendiri.
+- Naga: dari "Knight, Princess and Dragon 2" oleh akylrum (CC0), diwarnai biru oleh `scripts/make-dragon-atlas.py` (ditulis ulang). Pemetaan state dan kandidat lain ada di `docs/MASCOT.md`.
+- `Palette`: permukaan abu navy (`#0C1222`, `#10182C`, `#18233F`, garis `#24304C`), teks putih dingin `#EAF0FA`, sisik biru es `#B9CDEB`, aksen biru `#4A90FF`. Aksen Settings ikut biru.
+- Judul dan angka memakai SF Rounded, bukan serif New York.
+- Ikon app: ubin navy dengan titik biru. Kredit di README dan panel About diganti.
+- Bangun dari tidur diputar 1× (dulu 1,6×), karena sheet tidur baru hanya 20 frame.
+- Screenshot di `docs/screenshots/` masih menampilkan tema lama dan perlu diambil ulang.
+
+**Cek manual**
+- Naga biru di notch live dan di header, pada kecerahan layar rendah.
+- Tinju "done" di notch live (sebagian bisa tertutup kamera).

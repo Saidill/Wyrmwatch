@@ -1,7 +1,7 @@
 import SwiftUI
 
-// The Hearth design: no boxes. Rules and type on black, outlined controls, numbers and titles in the system
-// serif, bone-coloured text and one amber accent taken from the dragon's eye.
+// The Hearth design: no boxes. Rules and type on black, outlined controls, numbers and titles in SF Rounded,
+// cool white text and one blue accent taken from the dragon's scales.
 
 /// The outline of every control and of the few filled plates left (pops, covers): a continuous rounded
 /// rectangle, or a plain capsule once the radius reaches half the height.

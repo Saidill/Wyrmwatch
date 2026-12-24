@@ -86,3 +86,39 @@ Urutan di gambar: idle, working, alert, done (api), flourish, sleep.
 - **Flourish**: saat idle, tiap 30–60 detik naga berdiri lalu menerkam sekali (Attack 2, yang dulu dipakai "done"), supaya tidak hanya bernapas.
 - Tabel pemetaan state di atas menggambarkan versi pertama (cokelat, done = Attack 2).
 - Total sprite ±1,2 MB.
+
+## Putaran ketiga: naga kartun biru (24 Desember 2026)
+
+Permintaan: naga tetap, tapi lebih kartun dan menarik, dengan aksen navy atau biru dan tampilan yang lebih modern. Naga Cethiel adalah render 3D, jadi tidak bisa dibuat kartun hanya dengan mewarnai ulang. Naga yang digambar sendiri ditolak; dicari aset yang sudah jadi.
+
+Kandidat gratis yang dilihat:
+
+| | Lisensi | Gaya | Animasi | Hasil |
+| --- | --- | --- | --- | --- |
+| [Knight, Princess and Dragon 2](https://akylrum.itch.io/kdp2) oleh akylrum | **CC0** | **Kartun gambar tangan, garis tebal** | Idle 40, Walk 20, Run 20, Jump 20, Attack 14, Attack2 14, Die 20 frame | **Dipilih** |
+| [Free Cartoon Dragon Sprite Pack](https://danaida.itch.io/cartoon-dragon-sprite-pack) oleh Danaida | Bebas komersial, tidak boleh didistribusi ulang | Pixel art 64 px | 14 animasi, 1–8 frame | Pixel art, gerakan kasar |
+| [Dragon Animation Pack](https://assetpanda.itch.io/blue-dragon-animation-pack) oleh PandaOnLoop | Bebas komersial, tidak boleh didistribusi ulang | Pixel art | Idle 2 frame, tiga serangan | Idle terlalu pendek |
+| [Dragon Pixel Art Pack](https://zerox-12.itch.io/dragon-pixel-art-pack) oleh zero | Bebas komersial | Pixel art 16 px | Jalan, terbang, lompat, sembur api | Terlalu kecil dan kasar |
+| CraftPix "Dragon 2D Game Character" | Berbayar (min. $0,60) | Kartun vektor | Idle, run, jump, fly, attack, hurt | Berbayar, tidak diunduh |
+| LottieFiles (42 animasi "dragon") | Lottie Simple License | Vektor | Kebanyakan logo atau adegan | Butuh runtime Lottie, tidak ada yang lengkap |
+
+Yang dipilih punya lisensi paling bebas (CC0: boleh diubah dan dikirim di app tanpa syarat), satu-satunya yang benar-benar kartun halus dengan banyak frame, dan wajahnya (mata besar, tanduk kecil, moncong bulat) tetap terbaca di 24 px.
+
+![State baru pada 96, 48 dan 24 px](mascot/cartoon-states.png)
+
+Urutan di gambar: idle, working, alert, done, flourish, sleep.
+
+| State | Animasi asli | Frame | fps | Putar |
+| --- | --- | --- | --- | --- |
+| peek / idle | Idle | 40 | 24 | Berulang; tiap 30–60 detik flourish sekali |
+| working | Walk | 20 | 24 | Berulang |
+| alert | Jump, lompatan diperkecil supaya muat | 20 | 24 | Berulang |
+| done | Attack2 (menerjang dan meninju udara) | 14 | 20 | Sekali, lalu idle |
+| flourish | Attack (jab) | 14 | 20 | Sekali, lalu idle |
+| sleep | Die (jatuh rebah), lompatannya diperkecil | 20 | 24 | Sekali, lalu bernapas pelan |
+| wake | Sheet sleep diputar mundur, kecepatan normal | 20 | 24 | Sekali |
+
+- **Warna** (`make-dragon-atlas.py`): sisik merah jadi biru (hue ±212°, saturasi 82%), pelindung lengan cokelat jadi abu-biru baja, sedangkan mata, tanduk, perut dan cakar tetap. Garis luarnya ikut jadi navy tua.
+- **Kotak**: semua animasi dipotong dengan kotak yang sama. Jump dan Die melompat lebih tinggi dari kotak, jadi frame di udara diturunkan sampai kepalanya muat. Lompatannya jadi lebih kecil, tapi kepalanya tidak terpotong. Rasio 1,27 : 1 (dulu 1,8 : 1), jadi di notch live naga lebih ramping. "done" dan "flourish" lebih lebar karena tinjunya keluar dari kotak ke kanan.
+- **Yang hilang**: tidak ada api dan tidak ada animasi tidur. Done meninju udara, dan tidur memakai Die. Lihat "Pertanyaan terbuka" di PRD.
+- Total sprite ±400 KB (dulu ±1,2 MB). Bangun dari tidur kini diputar dengan kecepatan normal, karena sheet tidurnya pendek (0,8 detik).
