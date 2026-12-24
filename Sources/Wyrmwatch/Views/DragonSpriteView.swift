@@ -2,9 +2,9 @@ import AppKit
 import QuartzCore
 import SwiftUI
 
-/// The mascot's sprite sheets: the dragon of "Knight, Princess and Dragon 2" by akylrum (CC0, itch.io), recoloured
-/// blue and packed by scripts/make-dragon-atlas.py into one grid of frames per animation (Resources/Dragon +
-/// dragon.json).
+/// The mascot's sprite sheets: "Dragon - Fully Animated" by Cethiel (CC0, opengameart.org) with the flame of
+/// "Lots of game effects" (CC0), recoloured midnight blue and packed by scripts/make-dragon-atlas.py into one grid of frames
+/// per animation (Resources/Dragon + dragon.json).
 final class DragonAtlas {
     struct Animation: Decodable {
         let file: String
@@ -13,7 +13,7 @@ final class DragonAtlas {
         let frames: Int
         let fps: Double
         let loop: Bool
-        /// Only for a sheet wider than the rest ("done", "flourish": the punch reaches past the dragon's box on the right).
+        /// Only for a sheet wider than the rest ("done": the flame runs past the dragon's box on the right).
         let frameWidth: CGFloat?
     }
 
@@ -170,11 +170,11 @@ final class DragonSpriteHost: NSView {
             // Lie down (straight to the last frame when it was already lying there), then breathe.
             if wasAsleep || before == nil { hold(.sleep); breathe() } else { play("sleep") { [weak self] in self?.breathe() } }
         case .done:
-            // Lunges and punches the air once, then back to watching.
+            // Draws back and breathes fire once, then back to watching.
             play("done") { [weak self] in self?.play("idle") }
         default:
             let name = Self.loop(for: state)
-            if wasAsleep { play("sleep", reversed: true) { [weak self] in self?.play(name) } } else { play(name) }
+            if wasAsleep { play("sleep", reversed: true, speed: 1.6) { [weak self] in self?.play(name) } } else { play(name) }
         }
     }
 
@@ -223,7 +223,7 @@ final class DragonSpriteHost: NSView {
         }
         guard let atlas, let animation = atlas.animations[name], let image = atlas.image(name) else { return }
         let rects = atlas.rects(animation)
-        // Asleep: lying down (the last frame). Done: mid-punch (half-way in). Otherwise the first frame.
+        // Asleep: lying down (the last frame). Done: breathing fire (half-way in). Otherwise the first frame.
         let index = state == .sleep ? rects.count - 1 : state == .done ? rects.count / 2 : 0
         sprite.removeAllAnimations()
         show(image, name, rect: rects[index], fade: false)

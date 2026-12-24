@@ -1,56 +1,55 @@
 {
-  "frameWidth": 122,
+  "frameWidth": 173,
   "frameHeight": 96,
   "scale": 2,
   "animations": {
     "idle": {
       "file": "idle.png",
-      "columns": 7,
-      "rows": 6,
-      "frames": 40,
-      "fps": 24,
+      "columns": 9,
+      "rows": 9,
+      "frames": 80,
+      "fps": 30,
       "loop": true
     },
     "working": {
       "file": "working.png",
-      "columns": 5,
-      "rows": 4,
-      "frames": 20,
-      "fps": 24,
+      "columns": 9,
+      "rows": 9,
+      "frames": 81,
+      "fps": 30,
       "loop": true
     },
     "alert": {
       "file": "alert.png",
-      "columns": 5,
-      "rows": 4,
-      "frames": 20,
-      "fps": 24,
+      "columns": 9,
+      "rows": 8,
+      "frames": 70,
+      "fps": 30,
       "loop": true
     },
     "done": {
       "file": "done.png",
-      "columns": 4,
-      "rows": 4,
-      "frames": 14,
-      "fps": 20,
+      "columns": 9,
+      "rows": 9,
+      "frames": 81,
+      "fps": 30,
       "loop": false,
-      "frameWidth": 172
+      "frameWidth": 253
     },
     "flourish": {
       "file": "flourish.png",
-      "columns": 4,
-      "rows": 4,
-      "frames": 14,
-      "fps": 20,
-      "loop": false,
-      "frameWidth": 172
+      "columns": 11,
+      "rows": 10,
+      "frames": 102,
+      "fps": 30,
+      "loop": false
     },
     "sleep": {
       "file": "sleep.png",
-      "columns": 5,
-      "rows": 4,
-      "frames": 20,
-      "fps": 24,
+      "columns": 10,
+      "rows": 9,
+      "frames": 88,
+      "fps": 30,
       "loop": false
     }
   }
