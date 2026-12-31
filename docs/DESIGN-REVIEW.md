@@ -121,7 +121,7 @@ What keeps it from being tacky: **one** pattern (the hide, never on a button or 
 | 31 | "Break over" pop | "Ready to foc…", cut off by its two buttons. | Correctness | "Break over", and under it "Next: focus 2/4". |
 | 32 | Claude, Usage | "14.0M" broke over two lines, and its bars were grey. | Type scale | One line; blue bars, the current hour in ice. |
 | 33 | App icon | A dial sunk in scales read as a volume knob. | One idea | The dial is the dragon's eye: its slit pupil stands at twelve inside the minute track. |
-| 34 | Memory | 85 MB closed, over the 80 MB budget: the hide was drawn into arrays and then copied. | Budget | Drawn straight into the pictures' own memory. |
+| 34 | Memory | 100 MB in the installed app, over the budget: the hide was there twice, as images and as Core Animation's copy of them. | Budget | Drawn once, into surfaces the window server shows directly. The copy (16 MB) is gone. |
 
 Left as they are, with the reason:
 
@@ -129,7 +129,7 @@ Left as they are, with the reason:
 - **Settings keeps its design**, in the same blues.
 - **The hide is drawn at launch and kept** (about 15 MB). Drawing it on demand would save that and make the first opening wait for it.
 
-Performance (`scripts/measure-perf.sh`): closed 0.46% CPU and 67 MB, 79 MB once it has been opened; live 0.4–0.7% and 52–70 MB; open 0.7–1.4% and 79–101 MB; 3.5% while the pointer keeps moving over it. All within the PRD's budgets, the closed notch only just (0.5% and 80 MB). Measured on made-up data, so reading your own usage logs isn't in these numbers.
+Performance (`scripts/measure-perf.sh`), mouse at rest: closed 0.4–0.5% CPU and 53–70 MB; live 0.4–0.7% and 46–74 MB; open 0.7–1.4% and 60–93 MB; 2.5–3.8% while the pointer keeps moving over it. All within the PRD's budgets. A mouse in use elsewhere adds about 1% in every state, since the app watches for it to reach the notch. That is with made-up data; the installed app with real data, Claude working: 0.5–0.9% and 59 MB a minute after launch.
 
 ## Motion, and why each one exists
 
