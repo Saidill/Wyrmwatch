@@ -67,7 +67,7 @@ private struct ClaudeLiveDragon: View {
     }
 }
 
-/// Session limit on the right of the live notch: a mini ring and the percentage.
+/// Session limit on the right of the live notch: a dial the size of a letter, and the percentage.
 private struct ClaudeLiveLimit: View {
     @ObservedObject var limits: PlanLimitClient
 
@@ -82,8 +82,8 @@ private struct ClaudeLiveLimit: View {
     }
 }
 
-/// Tiny session-limit ring for the live notch: silver, amber from 80%, rose from 90%,
-/// where it also gives a single pulse every 4 seconds.
+/// The session limit's dial in the live notch: ice blue, the warning colour from 80%, and from 90% a single pulse
+/// every 4 seconds.
 private struct MiniRing: View {
     let fraction: Double
     @Environment(\.animationsPaused) private var paused
@@ -92,7 +92,8 @@ private struct MiniRing: View {
         let percent = fraction * 100
         let critical = percent >= 90
         TimelineView(.animation(minimumInterval: 4, paused: paused || !critical)) { timeline in
-            ring(color: Palette.level(percent, base: Palette.silver, warn: 80))
+            MiniDial(value: fraction, colour: Palette.level(percent, base: Palette.accent, warn: 80))
+                .animation(Motion.smooth, value: fraction)
                 .keyframeAnimator(initialValue: 1.0,
                                   trigger: critical ? Int(timeline.date.timeIntervalSinceReferenceDate / 4) : 0) { view, scale in
                     view.scaleEffect(scale)
@@ -100,18 +101,6 @@ private struct MiniRing: View {
                     SpringKeyframe(1.25, duration: 0.25)
                     SpringKeyframe(1.0, duration: 0.35)
                 }
-        }
-        .frame(width: 12, height: 12)
-        .animation(Motion.smooth, value: fraction)
-    }
-
-    private func ring(color: Color) -> some View {
-        ZStack {
-            Circle().stroke(Palette.line, lineWidth: 2)
-            Circle()
-                .trim(from: 0, to: min(max(fraction, 0), 1))
-                .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .rotationEffect(.degrees(-90))
         }
     }
 }
@@ -127,6 +116,12 @@ private struct ClaudeFinishedPop: View {
             WyrmSlot(state: .done, size: 28)
                 .frame(height: 40)
                 .padding(.trailing, 24)
+                // Out of the scales' pattern, so it isn't lost in it.
+                .background {
+                    EllipticalGradient(colors: [.black.opacity(0.9), .black.opacity(0.6), .clear])
+                        .padding(.horizontal, -18)
+                        .padding(.vertical, -12)
+                }
                 .opacity(checked ? 1 : 0)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -136,17 +131,18 @@ private struct ClaudeFinishedPop: View {
                     .lineLimit(1)
                 Text(session.shortFolder.isEmpty ? "Waiting for you" : session.shortFolder)
                     .font(.app(11))
-                    .foregroundStyle(Palette.text3)
+                    .foregroundStyle(Palette.text2)
                     .lineLimit(1)
             }
+            .onHide()
             Spacer(minLength: 6)
             Button { NotchWindowController.shared.jump(to: session) } label: {
                 Text("Jump")
-                    .font(.app(11))
-                    .foregroundStyle(Palette.onSilver)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Capsule().fill(Palette.silverGradient))
+                    .font(.app(11, .semibold))
+                    .foregroundStyle(Palette.onIce)
+                    .padding(.horizontal, 14)
+                    .frame(height: 28)
+                    .background(PolishedPlate(radius: 14))
             }
             .buttonStyle(.plain)
         }

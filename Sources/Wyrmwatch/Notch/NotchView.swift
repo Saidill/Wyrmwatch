@@ -76,6 +76,15 @@ struct NotchView: View {
                 shape.fill(.black)
 
                 ZStack(alignment: .top) {
+                    // The hide, its pattern centred on the camera: it stays put while the shape opens over it.
+                    if mounted || state == .expanded || state == .pop {
+                        Hide(state: state)
+                            .offset(y: screen.notch.height / 2 - HideView.rise)
+                            .frame(width: 1, height: 1, alignment: .top)
+                            .opacity(state == .expanded || state == .pop ? 1 : 0)
+                            .animation(Motion.adapt(state == .expanded || state == .pop ? Motion.contentIn : Motion.contentOut, motion.reduce),
+                                       value: state)
+                    }
                     // The open panel is only built while open: kept hidden, it redrew on every session update
                     // and cost a lot of CPU while closed.
                     if mounted || state == .expanded {
@@ -109,12 +118,19 @@ struct NotchView: View {
                 }
                 .padding(.horizontal, flare)
                 .frame(width: size.width, height: size.height, alignment: .top)
-                // Ember Edge: Claude's state along the straight part of the bottom edge.
+                // Ember Edge: Claude's state along the straight part of the bottom edge. (Open, the hide shows it.)
                 .overlay(alignment: .bottom) {
-                    EmberEdge(mode: emberMode, running: state != .closed && !motion.reduce)
+                    let edge = state == .live || state == .pop
+                    EmberEdge(mode: emberMode, running: edge && !motion.reduce)
                         .frame(width: max(0, size.width - 2 * flare - 2 * NotchShape.radius(for: state)), height: 1.5)
                         .allowsHitTesting(false)
-                        .opacity(state == .closed ? 0 : 1)
+                        .opacity(edge ? 1 : 0)
+                }
+                // The case round the dial: a fine edge that catches the light at the bottom.
+                .overlay {
+                    shape.stroke(LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Palette.silver.opacity(0.30), location: 1)],
+                                                startPoint: .top, endPoint: .bottom), lineWidth: 2)
+                        .opacity(state == .expanded || state == .pop ? 1 : 0)
                 }
                 .clipShape(shape)
             }
@@ -142,6 +158,24 @@ struct NotchView: View {
             Task { await limits.refreshIfStale() }
         }
         .onChange(of: model.state, initial: true) { _, state in model.registry.setVisible(state != .closed) }
+    }
+}
+
+/// The hide, told what goes on: which tab is open, whether Claude works, when a session finishes.
+private struct Hide: View {
+    let state: NotchModel.State
+    @EnvironmentObject var sessions: SessionMonitor
+    @AppStorage(NotchTab.storageKey) private var tab: NotchTab = .home
+    @Environment(\.reduceMotion) private var reduceMotion
+
+    var body: some View {
+        let open = state == .expanded
+        HideView(lamp: open, running: (open || state == .pop) && !reduceMotion, breathing: open && sessions.busyCount > 0, quiet: state == .pop,
+                 page: NotchTab.allCases.firstIndex(of: tab) ?? 0, finishes: sessions.finishCount)
+            .equatable()
+            .frame(width: HideView.size.width, height: HideView.size.height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

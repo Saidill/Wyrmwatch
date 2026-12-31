@@ -28,8 +28,8 @@ enum NotchTab: String, CaseIterable, Identifiable {
 }
 
 /// The open notch. The header is a three-column grid split by the camera: the tabs on the left, the physical
-/// notch's width in the middle (where the mascot sits), the active tab's name and the clock on the right.
-/// Below it, one page of cards; the notch grows or shrinks to fit it.
+/// notch's width in the middle, the clock on the right. Below it, one page: a dial under the camera with a column either
+/// side (`DialPage`); the notch grows or shrinks to fit it.
 struct ExpandedPanel: View {
     static let width: CGFloat = 620
     /// Never taller than this (long lists scroll inside their page).
@@ -114,32 +114,36 @@ struct ExpandedPanel: View {
     }
 }
 
-/// Four icon tabs (16 pt icons in 28 × 28) on a faint capsule; a brighter pill glides under the active one.
+/// Four icon tabs; the open one is lit, with a small light under it that glides from tab to tab.
 private struct TabBar: View {
     @Binding var selection: NotchTab
+    @State private var hovered: NotchTab?
     @Namespace private var ns
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(NotchTab.allCases) { tab in
-                Button { withAnimation(Motion.quick) { selection = tab } } label: {
+                Button { withAnimation(Motion.resize) { selection = tab } } label: {
                     tab.icon()
                         .frame(width: 16, height: 16)
-                        .foregroundStyle(selection == tab ? Palette.text : Palette.text2)
-                        .frame(width: 28, height: 28)
-                        .background {
+                        .foregroundStyle(selection == tab ? Palette.ice : hovered == tab ? Palette.silver : Palette.text3)
+                        .shadow(color: selection == tab ? Palette.accent.opacity(0.8) : .clear, radius: 5)
+                        .frame(width: 32, height: 28)
+                        .overlay(alignment: .bottom) {
                             if selection == tab {
-                                Capsule().fill(Palette.buttonHi).matchedGeometryEffect(id: "tab", in: ns)
+                                Circle().fill(Palette.ice).frame(width: 3, height: 3)
+                                    .shadow(color: Palette.accent, radius: 3)
+                                    .shadow(color: Palette.accent, radius: 1)
+                                    .matchedGeometryEffect(id: "light", in: ns)
                             }
                         }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.pressable)
+                .onHover { inside in withAnimation(Motion.quick) { hovered = inside ? tab : (hovered == tab ? nil : hovered) } }
                 .help(tab.title)
                 .accessibilityLabel(tab.title)
             }
         }
-        .padding(2)
-        .background(Capsule().fill(Palette.button))
     }
 }

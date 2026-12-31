@@ -111,7 +111,7 @@ private struct PomodoroLiveTime: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack(spacing: 4) {
-                    PhaseRing(timer: timer, diameter: 12, at: date)
+                    MiniDial(value: 1 - timer.fractionLeft(at: date))
                     Text(PomodoroDigits.format(Int(timer.remaining(at: date).rounded(.up))))
                         .font(.app(11))
                         .monospacedDigit()
@@ -134,13 +134,12 @@ private struct PopButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.app(11))
-                .foregroundStyle(primary ? Palette.onSilver : Palette.text)
+                .font(.app(11, .semibold))
+                .foregroundStyle(primary ? Palette.onIce : Palette.text)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
                 .frame(height: 28)
-                .background(Capsule().fill(primary ? Palette.silver : (hovering ? Palette.buttonHi : .clear)))
-                .overlay(Capsule(style: .circular).strokeBorder(primary ? .clear : Palette.hairline, lineWidth: 1))
+                .background { if primary { PolishedPlate(radius: 14, hovering: hovering) } else { ControlPlate(radius: 14, on: hovering) } }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -157,19 +156,19 @@ private struct FocusDonePop: View {
         HStack(spacing: 4) {
             PopIcon(systemName: "checkmark")
             VStack(alignment: .leading, spacing: 4) {
-                Text(PomodoroModule.titled("Focus done", timer.lastFinishedTask))
-                    .font(.app(13, .semibold))
-                    .foregroundStyle(Palette.text)
-                    .lineLimit(1)
-                HStack(spacing: 8) {
-                    Text(timer.phase == .longBreak ? "Long break" : "Break")
-                        .font(.app(11))
-                        .foregroundStyle(Palette.text2)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Focus done").songTitle().fixedSize()
+                    Text(timer.lastFinishedTask).cardLabel()
+                }
+                HStack(spacing: 4) {
+                    Text(timer.phase == .longBreak ? "Long break" : "Break").cardLabel()
                     PomodoroDigits(timer: timer, size: 11, color: Palette.silverBright)
                         .fixedSize()
+                    EmberDots(lit: lit, total: timer.sessionsTarget, size: 5)
+                        .padding(.leading, 6)
                 }
-                EmberDots(lit: lit, total: timer.sessionsTarget, size: 5)
             }
+            .onHide()
             Spacer(minLength: 6)
             PopButton(title: "Skip break", primary: false) {
                 timer.skip()
@@ -192,12 +191,9 @@ private struct BreakDonePop: View {
     @State private var awake = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             PopIcon(systemName: "timer")
-            Text("Ready to focus again?")
-                .font(.app(13, .semibold))
-                .foregroundStyle(Palette.text)
-                .lineLimit(1)
+            PopText(title: "Break over", context: "Next: focus \(timer.sessionNumber)/\(timer.sessionsTarget)")
             Spacer(minLength: 6)
             PopButton(title: "Focus") {
                 timer.start()
@@ -234,24 +230,40 @@ private struct FocusCard: View {
                 CardButton(systemName: "stop.fill") { timer.stopToSetup() }
                     .frame(width: 44)
             } else {
-                PresetButton(title: "25/5") { timer.startPomodoro(.classic) }.frame(width: 64)
-                PresetButton(title: "50/10") { timer.startPomodoro(.long) }.frame(width: 64)
+                let start = timer.quickStarts
+                PresetButton(title: start.now.id, main: true) { timer.startPomodoro(start.now) }.frame(width: 64)
+                PresetButton(title: start.other.id) { timer.startPomodoro(start.other) }.frame(width: 64)
             }
         }
         .card()
     }
 }
 
-/// The icon at the start of a pop: a symbol in an outlined tile.
+/// What a pop says: a title, and what it was about (nothing when empty).
+private struct PopText: View {
+    let title: String
+    let context: String
+
+    var body: some View {
+        let context = context.trimmingCharacters(in: .whitespacesAndNewlines)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).songTitle()
+            if !context.isEmpty { Text(context).cardLabel() }
+        }
+        .onHide()
+    }
+}
+
+/// The icon at the start of a pop: a symbol on a small dial.
 struct PopIcon: View {
     let systemName: String
 
     var body: some View {
         Image(systemName: systemName)
             .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(Palette.text)
+            .foregroundStyle(Palette.ice)
             .frame(width: 40, height: 40)
-            .background(ControlPlate(radius: Radius.button))
+            .background(Well())
             .padding(.trailing, 8)
     }
 }
@@ -263,10 +275,7 @@ private struct TimesUpPop: View {
     var body: some View {
         HStack(spacing: 4) {
             PopIcon(systemName: "timer")
-            Text(PomodoroModule.titled("Time's up", label))
-                .font(.app(13, .semibold))
-                .foregroundStyle(Palette.text)
-                .lineLimit(1)
+            PopText(title: "Time's up", context: label)
             Spacer(minLength: 6)
             PopButton(title: "OK", primary: false) { NotchWindowController.shared.dismissPop() }
         }

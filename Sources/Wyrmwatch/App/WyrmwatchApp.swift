@@ -30,15 +30,18 @@ enum AppInfo {
 /// One copy of each model, shared by the menu bar popover and the notch.
 @MainActor
 enum AppModels {
+    /// Testing itself (several copies may run at once): no account, no permission prompts, no other app.
+    nonisolated static let testing = CommandLine.arguments.contains("--selftest") || CommandLine.arguments.contains("--perf")
+
     static let sessions = SessionMonitor()
-    static let usage = UsageTracker()
-    static let limits = PlanLimitClient()
-    static let recent = RecentSessionStore()
+    static let usage = UsageTracker(live: !SelfTest.isRequested)
+    static let limits = PlanLimitClient(live: !testing)
+    static let recent = RecentSessionStore(live: !testing)
 
     static let claude = ClaudeModule(sessions: sessions, limits: limits)
     static let pomodoro = PomodoroModule(timer: PomodoroTimer())
-    static let music = MusicModule(bridge: MusicBridge(offline: SelfTest.isRequested || Perf.isRequested), pomodoro: pomodoro.timer)
-    static let info = InfoModule(calendar: CalendarSource(live: !SelfTest.isRequested && !Perf.isRequested))
+    static let music = MusicModule(bridge: MusicBridge(offline: testing), pomodoro: pomodoro.timer)
+    static let info = InfoModule(calendar: CalendarSource(live: !testing))
     /// Every notch module, in tie-break order.
     static let registry: ModuleRegistry = {
         let registry = ModuleRegistry()

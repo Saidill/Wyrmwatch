@@ -1,14 +1,17 @@
 import AppKit
+import Guilloche
 import SwiftUI
 
 /// Drives the real app through mode switches and every notch state, checks that the right window is
 /// visible and clickable each time, and saves a picture of each screen.
-/// Run: Wyrmwatch.app/Contents/MacOS/Wyrmwatch --selftest <output folder>
+/// Run: scripts/selftest.sh (every part at once, each in its own copy of the app), or
+/// Wyrmwatch.app/Contents/MacOS/Wyrmwatch --selftest <output folder> [--only <part>,<part>] for one after another.
 @MainActor
 enum SelfTest {
     private static var out = URL(fileURLWithPath: NSTemporaryDirectory())
     private static var report: [String] = []
     private static var failures = 0
+    private static let started = Date()
 
     /// The app was started to run the self-test (no AppleScript to Music, no real Music notifications).
     static let isRequested = CommandLine.arguments.contains("--selftest")
@@ -18,6 +21,7 @@ enum SelfTest {
         guard let i = args.firstIndex(of: "--selftest") else { return }
         if args.count > i + 1 { out = URL(fileURLWithPath: args[i + 1]) }
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        _ = started
         Task { await run() }
     }
 
@@ -32,20 +36,40 @@ enum SelfTest {
         // A real pointer resting on the notch would hold pops open; the timing checks must not depend on it.
         notch.model.registry.popQueue.isHovering = { false }
         await wait(1.5) // let the app finish launching
+        // And the hide be drawn: a blink in a release build, a few seconds in a debug one.
+        for _ in 0..<60 where HideTexture.shared == nil { await wait(0.5) }
+        check(HideTexture.shared != nil, "the hide is drawn at launch")
 
-        // `--only dragon`: just that part, for a quick look while working on it.
+        var chosen = parts
         if let i = CommandLine.arguments.firstIndex(of: "--only"), CommandLine.arguments.count > i + 1 {
+            let names = CommandLine.arguments[i + 1].split(separator: ",").map(String.init)
+            chosen = parts.filter { names.contains($0.name) }
+            check(chosen.count == names.count, "every part asked for exists (\(names.joined(separator: ", ")))")
+        }
+        for part in chosen {
             display.setting = .notch
             await wait(0.8)
-            switch CommandLine.arguments[i + 1] {
-            case "dragon": await checkDragon()
-            case "design": await renderDesign()
-            default: await checkDesignStates()
-            }
-            await finish(original, originalNotchTab, savedTasks, savedTimer)
-            return
+            await part.run()
         }
+        await finish(original, originalNotchTab, savedTasks, savedTimer)
+    }
 
+    /// The parts of the test. None depends on another, so they can run at the same time in separate copies of the app.
+    private static let parts: [(name: String, run: @MainActor () async -> Void)] = [
+        ("modes", { await checkModes() }),
+        ("popover", { await checkPopover(); checkCore(); renderSettings() }),
+        ("pomodoro", { await checkPomodoro(); await checkInfo() }),
+        ("music", { await checkMusic(); await checkOtherPlayers() }),
+        ("states", { await checkDesignStates(); await checkHide() }),
+        ("design", { await renderDesign() }),
+        ("dragon", { await checkDragon(); await checkReduceMotion() }),
+        ("virtual", { await checkVirtualNotch() }),
+    ]
+
+    /// Menu bar and notch modes, back and forth three times.
+    private static func checkModes() async {
+        let display = DisplayModeController.shared
+        let notch = NotchWindowController.shared
         for round in 1...3 {
             log("— Round \(round)")
 
@@ -101,7 +125,12 @@ enum SelfTest {
             await wait(0.6)
             check(!notch.model.expanded && notch.window?.ignoresMouseEvents == true, "notch closes cleanly")
         }
+    }
 
+    /// The popover's tabs, the closed notch's hover zone, and a finished pop.
+    private static func checkPopover() async {
+        let display = DisplayModeController.shared
+        let notch = NotchWindowController.shared
         // Pictures of each popover tab.
         display.setting = .menuBar
         await wait(0.6)
@@ -135,17 +164,6 @@ enum SelfTest {
         if let w = notch.window { snapshot(w, "4-notch-finished-pop") }
         notch.model.registry.popQueue.clear()
         await wait(0.6)
-        checkCore()
-        await checkPomodoro()
-        await checkMusic()
-        await checkOtherPlayers()
-        await checkInfo()
-        await checkDesignStates()
-        await checkDragon()
-        await checkReduceMotion()
-        renderSettings()
-        await checkVirtualNotch()
-        await finish(original, originalNotchTab, savedTasks, savedTimer)
     }
 
     private static func finish(_ original: DisplayMode, _ originalNotchTab: Any?, _ savedTasks: [String: Any],
@@ -156,6 +174,7 @@ enum SelfTest {
         restoreSettings(savedTasks, prefix: "focus.")
         restoreSettings(savedTimer, prefix: "timer.")
         TaskLog.shared.reloadForTesting()
+        log("took \(Int(Date().timeIntervalSince(started))) s")
         log(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
         try? report.joined(separator: "\n").write(to: out.appendingPathComponent("report.txt"), atomically: true, encoding: .utf8)
         NSApp.terminate(nil)
@@ -300,7 +319,7 @@ enum SelfTest {
         let later = PomodoroTimer()
         check(!later.isRunning && later.phase == .focus, "focus and break both over while closed: back to the setup")
 
-        // The Focus page: setup while stopped, digits, fuse and controls while running.
+        // The Focus page: setup while stopped, digits, dial and controls while running.
         timer.stopToSetup()
         timer.task = "Write the PRD"
         timer.sessionsTarget = 4
@@ -310,7 +329,7 @@ enum SelfTest {
         let left = timer.remaining()
         timer.addFiveMinutes()
         check(abs(timer.remaining() - left - 300) < 1, "+5 min adds five minutes")
-        check(timer.fractionLeft() <= 1, "fuse stays full or shorter after +5 min")
+        check(timer.fractionLeft() <= 1, "the dial never starts below zero after +5 min")
         timer.stopToSetup()
         check(!timer.isActive && timer.phase == .focus && timer.completedInCycle == 0, "Stop goes back to the setup")
         check(PomodoroTimer().task == "Write the PRD", "the setup (task, lengths) is kept for next time")
@@ -577,19 +596,51 @@ enum SelfTest {
             await snapshotExpanded(tab: .claude, "design-claude-\(name)")
         }
 
-        // Working: the edge glows while open; closed, nothing moves (no live module, so the notch really closes).
+        // Working: the hide breathes while open; closed, nothing moves (no live module, so the notch really closes).
         sessions.injectForTesting([session("busy")])
         notch.open()
         await wait(1.0)
-        if let w = notch.window { check(await animationsRunning(in: w), "the Ember Edge moves while Claude works") }
+        if let w = notch.window { check(await animationsRunning(in: w), "something moves while Claude works") }
         registry.onlyForTesting = []
         notch.close()
         await wait(1.0)
         check(notch.model.state(on: notch.screens.first?.screen.display ?? 0) == .closed, "the notch is closed")
-        if let w = notch.window { check(!(await animationsRunning(in: w)), "closed: the Ember Edge and the wyrm stop") }
+        if let w = notch.window { check(!(await animationsRunning(in: w)), "closed: everything stops") }
         registry.onlyForTesting = nil
         sessions.injectForTesting(nil)
         await wait(0.6)
+    }
+
+    /// The hide: drawn and there when the notch opens, breathing only while Claude works, turning a click with the tab,
+    /// catching the pointer's light; all of it gone once the notch is closed.
+    private static func checkHide() async {
+        let notch = NotchWindowController.shared
+        let sessions = AppModels.sessions
+        log("— Hide")
+        func hide() -> HideHost? { find(HideHost.self, in: notch.window?.contentView) }
+        sessions.injectForTesting([])
+        notch.model.registry.onlyForTesting = []
+        UserDefaults.standard.set(NotchTab.home.rawValue, forKey: NotchTab.storageKey)
+        notch.open()
+        await wait(1.0)
+        check(hide()?.isDressedForTesting == true, "the hide is drawn when the notch opens")
+        check(hide()?.isBreathingForTesting == false, "it lies still while nothing works")
+        check(hide()?.lampForTesting == 0, "no light without the pointer")
+        hide()?.shineForTesting(at: CGPoint(x: 200, y: 150))
+        check((hide()?.lampForTesting ?? 0) > 0, "the pointer lights it")
+        UserDefaults.standard.set(NotchTab.focus.rawValue, forKey: NotchTab.storageKey)
+        await wait(0.15)
+        check(hide()?.isTurningForTesting == true, "it turns with the tab")
+        sessions.injectForTesting([LiveSession(pid: 1, sessionId: "test", cwd: nil, name: "thesis", status: "busy", kind: nil,
+                                               startedAt: nil, statusUpdatedAt: nil)])
+        await wait(0.5)
+        check(hide()?.isBreathingForTesting == true, "it breathes while Claude works")
+        notch.close()
+        await wait(1.0)
+        check(hide() == nil, "closed: no hide at all")
+        notch.model.registry.onlyForTesting = nil
+        sessions.injectForTesting(nil)
+        await wait(0.3)
     }
 
     /// Pictures for the design review, with made-up but fixed data (Reduce Motion on, so nothing is caught
@@ -620,8 +671,6 @@ enum SelfTest {
         let camera = notch.screens.first?.screen.notch.width ?? 185
         let hidden = CGRect(x: (ExpandedPanel.width - camera) / 2, y: -100, width: camera, height: 200)
         defaults.set(true, forKey: MotionPreference.forceKey)
-        AppModels.limits.injectForTesting([LimitWindow(id: "five_hour", utilization: 24, resetsAt: Date().addingTimeInterval(3 * 3600 + 20 * 60)),
-                                           LimitWindow(id: "seven_day", utilization: 41, resetsAt: Date().addingTimeInterval(4 * 86400))])
 
         // Busy: Claude working, a song playing, focus stopped.
         timer.stopToSetup()
@@ -634,6 +683,15 @@ enum SelfTest {
         if let dragon = LayoutProbe.frames["header.dragon"] {
             check(!dragon.intersects(hidden), "the dragon is clear of the camera (\(Int(dragon.minX))–\(Int(dragon.maxX)))")
         }
+        // The pointer's light over Claude's words and over the song's; then a wave on its way out.
+        if let w = notch.window, let hide = find(HideHost.self, in: w.contentView) {
+            hide.shineForTesting(at: CGPoint(x: 190, y: 160))
+            snapshot(w, "review-home-lamp-left")
+            hide.shineForTesting(at: CGPoint(x: 480, y: 140))
+            snapshot(w, "review-home-lamp-right")
+            hide.freezeWaveForTesting()
+            snapshot(w, "review-home-wave")
+        }
         notch.close()
         await wait(0.6)
         // The live notch and a pop, with Claude working.
@@ -645,14 +703,22 @@ enum SelfTest {
         notch.model.registry.popQueue.clear()
         await wait(0.6)
         await snapshotExpanded(tab: .music, "review-music")
+        defaults.set(0, forKey: "popoverTab")
         await snapshotExpanded(tab: .claude, "review-claude")
+        defaults.set(2, forKey: "popoverTab")
+        await snapshotExpanded(tab: .claude, "review-claude-usage")
+        defaults.removeObject(forKey: "popoverTab")
         timer.runForTesting(phase: .focus, secondsLeft: 24 * 60 + 59)
         await snapshotExpanded(tab: .focus, "review-focus")
         await snapshotExpanded(tab: .home, "review-home-focus", keepOpen: true)
-        // Claude's, the song's and the timer's scale bars sit on one line.
-        let bars = ["home.claude.bar", "home.progress", "home.focus.bar"].compactMap { LayoutProbe.frames[$0]?.midY }
-        check(bars.count == 3 && (bars.max() ?? 0) - (bars.min() ?? 0) < 0.6,
-              "Home: the three scale bars line up (\(bars.map { String(format: "%.1f", $0) }.joined(separator: ", ")))")
+        // Laid out round the camera: the three dials on one line, the timer's in the middle, the others mirrored.
+        let dials = ["home.claude.dial", "home.focus.dial", "home.cover"].compactMap { LayoutProbe.frames[$0] }
+        check(dials.count == 3 && dials.allSatisfy { abs($0.midY - dials[0].midY) < 0.6 }, "Home: the three dials line up")
+        if dials.count == 3 {
+            let middle = ExpandedPanel.width / 2
+            check(abs(dials[1].midX - middle) < 0.6, "Home: the timer's dial is right under the camera (\(dials[1].midX))")
+            check(abs((dials[0].midX + dials[2].midX) / 2 - middle) < 0.6, "Home: the outer dials mirror each other")
+        }
         notch.close()
         await wait(0.6)
         await wait(0.4)
@@ -667,6 +733,10 @@ enum SelfTest {
         defaults.set(5400, forKey: "timer.seconds")
         await snapshotExpanded(tab: .focus, "review-focus-timer")
         await snapshotExpanded(tab: .claude, "review-claude-idle")
+        // Nearly out, the one warm colour.
+        AppModels.limits.injectForTesting([LimitWindow(id: "five_hour", utilization: 100, resetsAt: Date().addingTimeInterval(12 * 60)),
+                                           LimitWindow(id: "seven_day", utilization: 93, resetsAt: Date().addingTimeInterval(86400))])
+        await snapshotExpanded(tab: .home, "review-home-warn")
 
         WyrmState.forTesting = nil
         AppModels.limits.injectForTesting(nil)
@@ -786,10 +856,28 @@ enum SelfTest {
     }
 
     /// A stand-in album cover: a soft two-colour gradient.
+    /// A made-up album cover: a low sun behind three rows of hills, in shades of one hue.
     private static func testCover(hue: Double) -> NSImage {
-        NSImage(size: NSSize(width: 120, height: 120), flipped: false) { rect in
-            NSGradient(starting: NSColor(hue: hue, saturation: 0.7, brightness: 0.9, alpha: 1),
-                       ending: NSColor(hue: hue + 0.15, saturation: 0.8, brightness: 0.4, alpha: 1))?.draw(in: rect, angle: -45)
+        let side = 240.0
+        return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            func shade(_ saturation: Double, _ brightness: Double, turned: Double = 0) -> NSColor {
+                NSColor(hue: (hue + turned + 1).truncatingRemainder(dividingBy: 1), saturation: saturation, brightness: brightness, alpha: 1)
+            }
+            NSGradient(starting: shade(0.8, 0.28, turned: -0.12), ending: shade(0.5, 0.98))?.draw(in: rect, angle: -90)
+            shade(0.18, 1).setFill()
+            NSBezierPath(ovalIn: NSRect(x: 76, y: 78, width: 88, height: 88)).fill()
+            for (row, base) in [94.0, 64, 34].enumerated() {
+                let swing = (row % 2 == 0 ? 1.0 : -1) * 34
+                shade(0.75, 0.52 - Double(row) * 0.16, turned: -0.05 * Double(row)).setFill()
+                let hill = NSBezierPath()
+                hill.move(to: .zero)
+                hill.line(to: NSPoint(x: 0, y: base))
+                hill.curve(to: NSPoint(x: side, y: base + 8), controlPoint1: NSPoint(x: side / 3, y: base + swing),
+                           controlPoint2: NSPoint(x: side * 2 / 3, y: base - swing))
+                hill.line(to: NSPoint(x: side, y: 0))
+                hill.close()
+                hill.fill()
+            }
             return true
         }
     }

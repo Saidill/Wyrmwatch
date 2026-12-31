@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the mascot's sprite atlases (Resources/Dragon) from "Dragon - Fully Animated" by Cethiel (CC0), with
-the flame of "Lots of game effects" (Fire01.png, CC0) for its breath, both recoloured for the Midnight design.
+the flame of "Lots of game effects" (Fire01.png, CC0) for its breath, both recoloured midnight blue.
 
 The originals are not in the repo. Download and unzip https://opengameart.org/content/dragon-fully-animated
 (137 MB, 60 fps, 725 x 445) and get Fire01.png from https://opengameart.org/node/52692, then:
@@ -9,8 +9,8 @@ The originals are not in the repo. Download and unzip https://opengameart.org/co
 
 Needs Pillow. Every animation is cut to the same box (so the dragon stands on the same spot in all of them),
 halved to 30 fps, scaled to 2x the largest size it is shown at, recoloured (midnight-blue scales lit in electric
-blue, ice horns, belly and claws, glowing blue eyes, a blue flame), turned to face right, and packed into one grid
-per animation. "done" is wider
+blue, ice horns, belly and claws, glowing blue eyes, a blue flame), turned to face right, lit by the moon (brighter, with
+a pale edge along the top, so it reads on pure black at 22 pt), and packed into one grid per animation. "done" is wider
 than the rest: the flame leaves the frame on the right. dragon.json describes the grids.
 """
 import json
@@ -39,6 +39,8 @@ SCALE_RAMP = [(0.0, (4, 9, 21)), (0.3, (17, 35, 80)), (0.55, (38, 78, 170)), (0.
 # Belly, horns and claws: bone turned to ice.
 ICE = (0.88, 0.94, 1.0)
 EYE = (120, 210, 255)
+# The moonlight: the whole dragon brighter (value ** LIFT * LIFT_GAIN), and MOON along its upper edges, EDGE pixels deep.
+LIFT, LIFT_GAIN, MOON, MOON_COLOUR, EDGE = 0.60, 1.10, 0.5, (196, 220, 255), 2
 # The flame's hue (Pillow's 0-255 scale): about 210 degrees, the accent's blue.
 FLAME_HUE = 150
 # The flame: on between these source frames of "done", fading in and out over RAMP frames; it runs EXTRA pixels
@@ -86,6 +88,17 @@ def tone(image):
     glow = Image.merge("RGB", tuple(v.point(lut(lambda x, c=c: min(1.0, x * 1.4) * c / 255)) for c in EYE))
     out = Image.composite(ice, body, light)
     out = Image.composite(glow, out, eye).convert("RGBA")
+    out.putalpha(alpha)
+    return out
+
+
+def moonlit(image):
+    """Brighter without going pale (only the brightness is lifted), with a light edge wherever nothing is just above."""
+    alpha = image.getchannel("A")
+    h, s, v = image.convert("RGB").convert("HSV").split()
+    rgb = Image.merge("HSV", (h, s, v.point(lut(lambda x: (x ** LIFT) * LIFT_GAIN)))).convert("RGB")
+    edge = ImageChops.multiply(alpha, ImageChops.invert(ImageChops.offset(alpha, 0, EDGE))).point(lut(lambda v: v * MOON))
+    out = Image.composite(Image.new("RGB", image.size, MOON_COLOUR), rgb, edge).convert("RGBA")
     out.putalpha(alpha)
     return out
 
@@ -140,7 +153,7 @@ def main(source, fire):
             if name == "done":
                 strength = min(1.0, (number - FIRE_ON) / RAMP, (FIRE_OFF - number) / RAMP)
                 image = breathe(image, flame[len(frames) % len(flame)], strength)
-            frames.append(image)
+            frames.append(moonlit(image))
         cell = frames[0].width
         columns = 1
         while columns * columns < len(frames):

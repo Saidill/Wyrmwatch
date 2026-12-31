@@ -1,62 +1,73 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 // MARK: - Colours & type
 
-/// Midnight: pure black, deep navy glass for the tiles, cool white text and one electric blue. Always dark,
-/// whatever the system appearance.
+/// Calibre: a watch dial of midnight-blue dragon hide on pure black, its sub-dials sunk into it, lit by ice and one
+/// electric blue. Always dark, whatever the system appearance.
 enum Palette {
     static let bg = Color.black
-    /// A tile's glass: a navy that deepens towards the bottom.
-    static let surfaceTop = Color(hex: 0x111A2D)
-    static let surfaceBottom = Color(hex: 0x0A101D)
-    /// The few solid plates: pops' pictures, cover placeholders, chart tracks.
-    static let card = Color(hex: 0x131C30)
-    /// Controls at rest: a faint lift of blue-white, so they read as navy on black and on a tile alike.
-    static let button = Color(hex: 0xA9C1FF).opacity(0.075)
-    /// The fill of something on: selected, hovered, a block's main action.
-    static let buttonHi = Color(hex: 0xA9C1FF).opacity(0.16)
-    static let text = Color(hex: 0xF2F5FB)
-    static let text2 = Color(hex: 0x8F9AB1)
+    /// The floor of a recess (a dial, a list): near-black, with a breath of navy where the light gets in.
+    static let wellTop = Color(hex: 0x02040A)
+    static let wellBottom = Color(hex: 0x070D1C)
+    /// The few solid plates: cover placeholders, chart tracks.
+    static let card = Color(hex: 0x0C1426)
+    /// Controls at rest, and the fill of something on (selected, hovered).
+    static let button = Color(hex: 0x9EC0FF).opacity(0.09)
+    static let buttonHi = Color(hex: 0x9EC0FF).opacity(0.20)
+    static let text = Color(hex: 0xF1F5FD)
+    static let text2 = Color(hex: 0x9AA7C2)
     /// Faintest text (hints, counters).
-    static let text3 = Color(hex: 0x5D6885)
-    /// Progress, rings and the visualizer: a soft blue.
+    static let text3 = Color(hex: 0x6C789A)
+    /// Rings, rims and the visualizer: a soft ice blue.
     static let silver = Color(hex: 0x9EC0FF)
-    /// The accent, electric blue: Claude working, a running timer, the selected thing.
+    /// Hands, lit numerals, the active tab.
+    static let ice = Color(hex: 0xDCE8FF)
+    /// The accent, electric blue: Claude working, a running timer, the lit part of a scale.
     static let accent = Color(hex: 0x4F8CFF)
-    /// The deep end of the accent's gradient.
-    static let accentDeep = Color(hex: 0x2A5BDE)
     /// Something nearly out: usage over 90%, a reset close by. The one warm colour.
     static let warn = Color(hex: 0xFF7A66)
-    static let red = accent
     /// 1 pt lines: rules, outlines.
     static let hairline = Color(hex: 0x1D2539)
-    /// The empty part of a bar.
-    static let scaleEmpty = Color(hex: 0xA9C1FF).opacity(0.10)
-    /// A tile's edge: lit from above.
-    static let rimTop = Color.white.opacity(0.11)
-    static let rimBottom = Color.white.opacity(0.035)
+    /// The unlit part of a scale or bar.
+    static let unlit = Color(hex: 0x9EC0FF).opacity(0.16)
+    /// The main action of a page: polished ice, with navy on it.
+    static let polished = LinearGradient(colors: [.white, Color(hex: 0xB9D1FF)], startPoint: .top, endPoint: .bottom)
+    static let onIce = Color(hex: 0x07122C)
+    /// The edge of a recess: dark where it falls away at the top, catching the light at the bottom.
+    static let wellRim = LinearGradient(stops: [.init(color: .black.opacity(0.9), location: 0),
+                                                .init(color: silver.opacity(0.10), location: 0.45),
+                                                .init(color: silver.opacity(0.40), location: 1)],
+                                        startPoint: .top, endPoint: .bottom)
 
     // Older names, kept so every view speaks the same palette.
     static let glass = card
     static let line = hairline
-    static let track = scaleEmpty
-    static let hover = buttonHi
-    static let silverBright = Color(hex: 0xD4E3FF)
+    static let track = unlit
+    static let hover = button
+    static let red = accent
+    static let silverBright = ice
     static let steel = text2
-    static let onSilver = Color.white
-    static let rose = accent
-    static let silverGradient = LinearGradient(colors: [accentDeep, accent], startPoint: .leading, endPoint: .trailing)
-    static let rim = LinearGradient(colors: [rimTop, rimBottom], startPoint: .top, endPoint: .bottom)
-    static let confetti: [Color] = [.white, silver, accentDeep, accent]
+    static let onSilver = onIce
+    static let silverGradient = polished
+    static let rim = LinearGradient(colors: [silver.opacity(0.10), silver.opacity(0.28)], startPoint: .top, endPoint: .bottom)
+    static let confetti: [Color] = [.white, silver, ice, accent]
 
     /// Usage colour: `base` below the threshold, the warning colour from it on.
     static func level(_ percent: Double, base: Color, warn threshold: Double = 90) -> Color {
         percent >= threshold ? warn : base
     }
+
+    /// The colour of a lit tick at `t` (0…1) of the way to the hand: electric blue at the start, ice at the hand.
+    static func heat(_ t: Double) -> Color {
+        let k = pow(min(max(t, 0), 1), 2.2) * 0.85
+        func mix(_ from: Double, _ to: Double) -> Double { (from + (to - from) * k) / 255 }
+        return Color(red: mix(0x4F, 0xDC), green: mix(0x8C, 0xE8), blue: 1)
+    }
 }
 
-/// The Settings window: the same midnight palette, in the solid fills a regular window wants.
+/// The Settings window: the same blues, in the solid fills a regular window wants.
 enum SettingsPalette {
     static let card = Color(hex: 0x101828)
     static let button = Color(hex: 0x1A2440)
@@ -75,7 +86,7 @@ enum SettingsPalette {
 
 /// Corner radii, all continuous.
 enum Radius {
-    static let card: CGFloat = 18
+    static let card: CGFloat = 16
     static let button: CGFloat = 11
     static let preset: CGFloat = 12
     static let tab: CGFloat = 9
@@ -84,11 +95,6 @@ enum Radius {
 }
 
 extension View {
-    /// The one big number of a card: 38 pt semibold, tight tracking, steady digits.
-    func bigNumber(_ size: CGFloat = 38) -> some View {
-        font(.app(size, .bold)).tracking(-0.5).monospacedDigit().foregroundStyle(Palette.text)
-    }
-
     /// Small secondary label (11 pt).
     func cardLabel() -> some View {
         font(.app(11)).foregroundStyle(Palette.text2).lineLimit(1).truncationMode(.tail)
@@ -99,10 +105,9 @@ extension View {
         font(.app(13, .semibold)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
     }
 
-    /// A tile of navy glass (radius 18, padding 12 × 10). An `active` tile (Claude working, a timer running) gets a
-    /// blue edge and a glow from above.
-    func notchCard(padding: CGFloat = 12, active: Bool = false) -> some View {
-        modifier(CardSurface(padding: padding, active: active))
+    /// Text written straight on the hide: a soft black halo keeps the scales (and the pointer's light) off it.
+    func onHide() -> some View {
+        shadow(color: .black.opacity(0.95), radius: 3).shadow(color: .black.opacity(0.8), radius: 9)
     }
 }
 
@@ -124,8 +129,8 @@ enum Motion {
     static let quick = Animation.snappy(duration: 0.18, extraBounce: 0)
     /// Small celebratory pop-in (a badge or ember lighting up).
     static let popIn = Animation.snappy(duration: 0.3, extraBounce: 0.15)
-    /// The Pomodoro fuse drawing out from the centre when focus starts.
-    static let fuse = Animation.easeOut(duration: 0.5)
+    /// A dial's hand sweeping up from zero when its page appears.
+    static let sweep = Animation.smooth(duration: 0.75).delay(0.06)
     /// Side panels (the playlist) sliding in and out.
     static let slide = Animation.spring(response: 0.4, dampingFraction: 0.86)
     /// The open notch growing or shrinking to fit the page, and the tab capsule gliding.
@@ -134,6 +139,26 @@ enum Motion {
     static let page = Animation.easeOut(duration: 0.22)
     /// What springs become with Reduce Motion on.
     static let reduced = Animation.easeInOut(duration: 0.2)
+
+    // The same calm curves for the light on the hide, which Core Animation draws (`HideView`).
+
+    /// One wave of light running out from the camera: the notch opening, a session finishing.
+    static let wave: CFTimeInterval = 1.15
+    /// One breath while Claude works: a slower wave, then a rest.
+    static let breath: CFTimeInterval = 2.8, breathRest: CFTimeInterval = 1.4
+    static let light = CAMediaTimingFunction(name: .easeOut)
+    /// The pointer's light coming up and going out.
+    static let lamp: CFTimeInterval = 0.3
+
+    /// The hide turning like a bezel, one click per tab, to rest at zero.
+    static func click(from angle: CGFloat) -> CASpringAnimation {
+        let turn = CASpringAnimation(perceptualDuration: 0.42, bounce: 0.24)
+        turn.keyPath = "transform.rotation.z"
+        turn.fromValue = angle
+        turn.toValue = 0
+        turn.duration = turn.settlingDuration
+        return turn
+    }
 }
 
 extension Color {
@@ -152,13 +177,14 @@ extension NSColor {
 }
 
 extension Font {
-    /// The notch's only text sizes: 11 label, 13 body, 16 card title, 28 and 38 the main numbers; weights regular
-    /// and semibold. (Settings keeps its own system sizes.)
+    /// The notch's only text sizes: 11 label, 13 body, 16 title, 28 and 38 the main numbers; weights regular and
+    /// semibold. (Settings keeps its own system sizes.)
     static let scale: [CGFloat] = [11, 13, 16, 28, 38]
 
     static func app(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        // Titles and numbers in SF Rounded, like the cartoon dragon; labels and body in SF.
-        size >= 16 ? .system(size: size, weight: weight, design: .rounded) : .system(size: size, weight: weight)
+        // The main numbers in SF Expanded, wide like the numerals on a dial; everything else in SF.
+        let font = Font.system(size: size, weight: weight)
+        return size >= 28 ? font.width(.expanded) : font
     }
 }
 
@@ -178,10 +204,10 @@ struct GlassBackground: NSViewRepresentable {
 }
 
 extension View {
-    /// A block in the menu bar popover: the same ruled block as in the notch, as tall as its content unless
-    /// `fillHeight` stretches it to the row's height (blocks side by side).
-    func card(fillHeight: Bool = false) -> some View {
-        modifier(CardSurface(fillHeight: fillHeight))
+    /// A block sunk into the hide, as tall as its content unless `fillHeight` stretches it to the row's height
+    /// (blocks side by side).
+    func card(active: Bool = false, fillHeight: Bool = false) -> some View {
+        modifier(CardSurface(active: active, fillHeight: fillHeight))
     }
 
     /// The filled card of the Settings window (unchanged).
@@ -245,7 +271,7 @@ extension SectionTitle where Trailing == EmptyView {
 
 // MARK: - Controls
 
-/// Round outlined toolbar button that fills on hover.
+/// Round toolbar button that lights up on hover.
 struct IconButton: View {
     let systemName: String
     let help: String
@@ -260,7 +286,7 @@ struct IconButton: View {
                 .foregroundStyle(hovering ? Palette.text : Palette.text2)
                 .rotationEffect(.degrees(rotation))
                 .frame(width: 28, height: 28)
-                .background(Circle().fill(hovering ? Palette.buttonHi : Palette.button))
+                .background(ControlPlate(radius: 14, on: hovering))
         }
         .buttonStyle(.plain)
         .onHover { h in withAnimation(Motion.quick) { hovering = h } }
@@ -268,7 +294,7 @@ struct IconButton: View {
     }
 }
 
-/// Segmented control: an outline, with a filled plate that glides to the chosen option.
+/// Segmented control: a recess, with a lit plate that glides to the chosen option.
 struct PillToggle: View {
     let options: [String]
     @Binding var selection: Int
@@ -280,14 +306,14 @@ struct PillToggle: View {
         HStack(spacing: 2) {
             ForEach(options.indices, id: \.self) { i in
                 Text(options[i])
-                    .font(.app(11))
-                    .foregroundStyle(selection == i ? Palette.text : Palette.text2)
+                    .font(.app(11, selection == i ? .semibold : .regular))
+                    .foregroundStyle(selection == i ? Palette.ice : Palette.text2)
                     .padding(.horizontal, 8)
-                    .padding(.vertical, fill ? 8 : 4)
+                    .padding(.vertical, fill ? 6 : 4)
                     .frame(maxWidth: fill ? .infinity : nil)
                     .background {
                         if selection == i {
-                            ControlPlate(radius: Radius.tab, on: true).matchedGeometryEffect(id: "pill", in: ns)
+                            ControlPlate(radius: 20, on: true).matchedGeometryEffect(id: "pill", in: ns)
                         }
                     }
                     .contentShape(Rectangle())
@@ -295,7 +321,7 @@ struct PillToggle: View {
             }
         }
         .padding(2)
-        .background(ControlPlate(radius: Radius.button))
+        .background(Recess(radius: 20))
     }
 }
 
@@ -314,7 +340,7 @@ struct Chip: View {
         .font(.app(11))
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
-        .background(Capsule(style: .circular).fill(Palette.button))
+        .background(ControlPlate(radius: 20))
     }
 }
 
@@ -341,7 +367,7 @@ struct LimitBar: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
-            ThinBar(fraction: value / 100, color: warning ?? Palette.accent)
+            ThinBar(fraction: value / 100, warn: value >= 90)
         }
         .animation(Motion.smooth, value: value)
     }
@@ -367,15 +393,15 @@ struct InteractiveBars: View {
     let labels: [String]
     let current: Int
     var future: Int? = nil
+    var height: CGFloat = 60
     @Binding var hovered: Int?
 
     @State private var grown = false
-    private let height: CGFloat = 60
 
     var body: some View {
         let maxValue = max(values.max() ?? 0, 1)
         VStack(spacing: 8) {
-            HStack(alignment: .bottom, spacing: 4) {
+            HStack(alignment: .bottom, spacing: values.count > 12 ? 3 : 6) {
                 ForEach(values.indices, id: \.self) { i in
                     bar(i, maxValue: maxValue)
                 }
@@ -396,7 +422,7 @@ struct InteractiveBars: View {
         let barHeight: CGFloat = values[i] > 0 ? max(4, CGFloat(values[i]) / CGFloat(maxValue) * height) : 0
         let isFuture = future.map { i >= $0 } ?? false
         return ZStack(alignment: .bottom) {
-            Capsule().fill(Palette.line.opacity(isFuture ? 0.4 : 0.8))
+            Capsule().fill(Palette.silver.opacity(isFuture ? 0.04 : 0.09))
             Capsule()
                 .fill(color(i))
                 .frame(height: grown ? barHeight : 0)
@@ -414,8 +440,8 @@ struct InteractiveBars: View {
 
     private func color(_ i: Int) -> AnyShapeStyle {
         if hovered == i { return AnyShapeStyle(Color.white) }
-        if i == current { return AnyShapeStyle(Palette.silverGradient) }
-        return AnyShapeStyle(Palette.steel.opacity(0.35))
+        if i == current { return AnyShapeStyle(Palette.polished) }
+        return AnyShapeStyle(LinearGradient(colors: [Palette.accent, Palette.accent.opacity(0.35)], startPoint: .top, endPoint: .bottom))
     }
 }
 

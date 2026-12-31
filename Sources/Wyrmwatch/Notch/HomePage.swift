@@ -1,219 +1,193 @@
 import SwiftUI
 
-/// Home: three cards side by side, all 118 pt tall, 8 pt apart, widths 1 : 1.25 : 1 — Claude, Music, Focus.
-/// One big number (or the song) per card.
+/// How every page of the open notch is laid out: one dial under the camera, a column either side of it, mirrored.
+struct DialPage<Left: View, Middle: View, Right: View>: View {
+    var height: CGFloat = PageSize.dial
+    var column: CGFloat = PageSize.column
+    /// Where the columns start: in the middle, or both this far from the top.
+    var top: CGFloat?
+    @ViewBuilder var left: Left
+    @ViewBuilder var middle: Middle
+    @ViewBuilder var right: Right
+
+    var body: some View {
+        HStack(spacing: 0) {
+            left.padding(.top, top ?? 0)
+                .frame(width: column, height: height, alignment: top == nil ? .leading : .topLeading).cardAppear(1)
+            Spacer(minLength: 0)
+            middle.cardAppear(0)
+            Spacer(minLength: 0)
+            right.padding(.top, top ?? 0)
+                .frame(width: column, height: height, alignment: top == nil ? .trailing : .topTrailing).cardAppear(1)
+        }
+        .frame(height: height)
+    }
+}
+
+/// The pages with one large dial: its diameter, and the columns beside it.
+enum PageSize {
+    static let dial: CGFloat = 176
+    static let column: CGFloat = 194
+}
+
+/// Home, laid out like a chronograph: the timer's dial under the camera, Claude's to its left, the song's to its right,
+/// each with its few words on the side facing the middle.
 struct HomePage: View {
     @ObservedObject var bridge: MusicBridge
     @ObservedObject var timer: PomodoroTimer
     @ObservedObject var limits: PlanLimitClient
     @ObservedObject var sessions: SessionMonitor
     var coverSpace: Namespace.ID?
-    static let height: CGFloat = 120
-    /// Every card ends the same way, so the three scale bars sit on one line: the bar, a gap, then a footer
-    /// (buttons, or the status line) of one height.
-    static let footer: CGFloat = 32
-    static let barGap: CGFloat = 8
+    static let height: CGFloat = 132
+    static let sideDial: CGFloat = 104
 
     var body: some View {
-        GeometryReader { geo in
-            let unit = (geo.size.width - 16) / 3.25
-            HStack(spacing: 8) {
-                ClaudeCard(limits: limits, sessions: sessions)
-                    .frame(width: unit)
-                    .probe("home.claude")
-                    .cardAppear(0)
-                MusicCard(bridge: bridge, coverSpace: coverSpace)
-                    .frame(width: unit * 1.25)
-                    .probe("home.music")
-                    .cardAppear(1)
-                FocusCard(timer: timer)
-                    .frame(width: unit)
-                    .probe("home.focus")
-                    .cardAppear(2)
-            }
+        DialPage(height: Self.height, column: 218) {
+            ClaudeSide(limits: limits, sessions: sessions).probe("home.claude")
+        } middle: {
+            FocusFace(timer: timer).probe("home.focus")
+        } right: {
+            MusicSide(bridge: bridge, coverSpace: coverSpace).probe("home.music")
         }
-        .frame(height: Self.height)
     }
 }
 
 // MARK: - Claude
 
-/// "Claude" (with a red dot and "working" while busy), the session limit as the big number,
-/// and one status line: what Claude is doing, and when the limit resets.
-private struct ClaudeCard: View {
+/// The session limit on the dial (the week as its inner arc) with the time to the reset; beside it what Claude is doing.
+private struct ClaudeSide: View {
     @ObservedObject var limits: PlanLimitClient
     @ObservedObject var sessions: SessionMonitor
 
     var body: some View {
-        let percent = limits.fiveHourPercent
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text("Claude").cardLabel()
-                Spacer(minLength: 4)
-                if sessions.busyCount > 0 || sessions.waitingCount > 0 {
+        let session = limits.windows.first { $0.id == "five_hour" }
+        let week = limits.windows.first { $0.id == "seven_day" }
+        HStack(spacing: 12) {
+            LimitDial(session: session, week: week, diameter: HomePage.sideDial)
+                .probe("home.claude.dial")
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text("Claude").font(.app(13, .semibold)).foregroundStyle(Palette.text)
+                    ClaudeStatusDot(working: sessions.busyCount > 0, waiting: sessions.waitingCount > 0)
+                }
+                Text(doing)
+                    .font(.app(11))
+                    .foregroundStyle(Palette.text2)
+                    .lineLimit(2)
+                    .truncationMode(.tail)
+                if let week {
                     HStack(spacing: 4) {
-                        ClaudeStatusDot(working: sessions.busyCount > 0, waiting: sessions.waitingCount > 0)
-                        Text(sessions.busyCount > 0 ? "working" : "waiting").font(.app(11)).foregroundStyle(Palette.text2)
+                        Text("Week").foregroundStyle(Palette.text2)
+                        Text("\(Int(week.utilization.rounded()))%")
+                            .foregroundStyle(Palette.level(week.utilization, base: Palette.ice))
+                            .monospacedDigit()
                     }
-                    .fixedSize()
+                    .font(.app(11))
+                    .lineLimit(1)
                 }
             }
-            Spacer(minLength: 2)
-            Text(percent.map { "\(Int($0.rounded()))%" } ?? "–")
-                .bigNumber()
-                .foregroundStyle(Palette.level(percent ?? 0, base: Palette.text))
-                .contentTransition(.numericText())
-                .animation(Motion.smooth, value: percent)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            ThinBar(fraction: (percent ?? 0) / 100, color: Palette.level(percent ?? 0, base: Palette.accent))
-                .probe("home.claude.bar")
-            Text(statusLine).cardLabel()
-                .frame(height: HomePage.footer, alignment: .leading)
-                .padding(.top, HomePage.barGap)
+            .onHide()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .notchCard(active: sessions.busyCount > 0)
     }
 
-    /// "Editing HomePage.swift · resets in 3h 20m", or the project name when there's no activity to show.
-    private var statusLine: String {
-        let active = sessions.sessions.first { $0.isWaiting } ?? sessions.sessions.first { $0.isBusy }
-        let what: String? = active.map { session in
-            // The dot already says waiting; the line says where.
-            session.isWaiting ? session.displayName : (sessions.activity[session.pid] ?? session.displayName)
-        } ?? sessions.sessions.first?.displayName
-        let reset = limits.windows.first { $0.id == "five_hour" }?.resetsAt.map(formatReset)
-        return [what, reset].compactMap { $0 }.joined(separator: " · ").ifEmpty("No session running")
+    /// "Editing HomePage.swift", or which project waits, or that nothing runs.
+    private var doing: String {
+        if let waiting = sessions.sessions.first(where: \.isWaiting) { return "\(waiting.displayName) is waiting for you" }
+        if let busy = sessions.sessions.first(where: \.isBusy) { return sessions.activity[busy.pid] ?? "Working in \(busy.displayName)" }
+        return sessions.sessions.first.map { "\($0.displayName) is idle" } ?? "No session running"
     }
 }
 
-// MARK: - Music
-
-/// Cover (46 pt), title and artist; the song's progress; previous, play/pause, next. "Play music" when nothing plays.
-private struct MusicCard: View {
-    @ObservedObject var bridge: MusicBridge
-    var coverSpace: Namespace.ID?
-    @Environment(\.animationsPaused) private var paused
+/// The session limit as a gauge with the week as its inner arc: the percentage, and how long until it resets.
+struct LimitDial: View {
+    let session: LimitWindow?
+    let week: LimitWindow?
+    let diameter: CGFloat
+    /// What the number is, where there is room to say so.
+    var caption: String?
 
     var body: some View {
-        Group {
-            if let track = bridge.track {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        CoverArt(image: bridge.artwork, id: track.id, size: 46, radius: Radius.preset)
-                            .modifier(MatchedCover(space: coverSpace))
-                            .probe("home.cover")
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(track.title).songTitle()
-                            Text(track.artist).cardLabel()
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .probe("home.title")
-                    }
-                    Spacer(minLength: 6)
-                    TimelineView(.animation(minimumInterval: 1, paused: paused || !bridge.isPlaying)) { context in
-                        ThinBar(fraction: bridge.currentPosition(at: context.date) / max(track.duration, 1), color: Palette.text)
-                    }
-                    .frame(height: 8)
-                    .probe("home.progress")
-                    GeometryReader { geo in
-                        let unit = (geo.size.width - 12) / 3.3
-                        HStack(spacing: 8) {
-                            CardButton(systemName: "backward.fill", height: HomePage.footer, help: "Previous") { bridge.previous() }
-                                .frame(width: unit)
-                            CardButton(systemName: bridge.isPlaying ? "pause.fill" : "play.fill", active: true, height: HomePage.footer,
-                                       help: bridge.isPlaying ? "Pause" : "Play") { bridge.playPause() }
-                                .frame(width: unit * 1.3)
-                            CardButton(systemName: "forward.fill", height: HomePage.footer, help: "Next") { bridge.next() }
-                                .frame(width: unit)
-                        }
-                    }
-                    .frame(height: HomePage.footer)
-                    .padding(.top, HomePage.barGap)
-                    .probe("home.controls")
+        let percent = session?.utilization ?? 0, large = diameter > 150
+        Dial(value: percent / 100, inner: (week?.utilization ?? 0) / 100, diameter: diameter, ticks: large ? 60 : 48,
+             major: large ? 15 : 12, warn: percent >= 90, dimmed: session == nil) {
+            VStack(spacing: 0) {
+                if let caption { Text(caption).cardLabel() }
+                HStack(alignment: .firstTextBaseline, spacing: 1) {
+                    Text(session.map { "\(Int($0.utilization.rounded()))" } ?? "–")
+                        .font(.app(large ? 38 : 28, .semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    if session != nil { Text("%").font(.app(large ? 16 : 11, .semibold)).foregroundStyle(Palette.text2) }
                 }
-            } else {
-                // Nothing playing: the last song, dimmed, and one button to pick it up again.
-                VStack(alignment: .leading, spacing: 0) {
-                    if let last = bridge.lastPlayed {
-                        HStack(spacing: 8) {
-                            CoverArt(image: bridge.lastArtwork, id: last.id, size: 46, radius: Radius.preset)
-                                .opacity(0.6)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(last.title).font(.app(13, .semibold)).foregroundStyle(Palette.text2).lineLimit(1)
-                                Text(last.artist.isEmpty ? "Last played" : "\(last.artist) · last played").cardLabel()
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .probe("home.lastSong")
-                    } else {
-                        Text("Music").cardLabel()
-                        Spacer(minLength: 2)
-                        Text("Nothing played yet").font(.app(13)).foregroundStyle(Palette.text3)
-                    }
-                    Spacer(minLength: 8)
-                    CardButton(systemName: "play.fill", title: "Play music", active: true, height: 32) { bridge.startMusic() }
-                        .probe("home.startMusic")
-                }
+                .foregroundStyle(Palette.level(percent, base: Palette.text))
+                .animation(Motion.smooth, value: percent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             }
+            .frame(width: diameter * 0.6)
+            // The scale is open at the bottom: the reset sits in the gap.
+            HStack(spacing: 2) {
+                if !large, !reset.isEmpty { Image(systemName: "arrow.clockwise").font(.system(size: 7, weight: .bold)) }
+                Text(large && !reset.isEmpty ? "resets in \(reset)" : reset).font(.app(11)).monospacedDigit()
+            }
+            .foregroundStyle(Palette.text2)
+            .lineLimit(1)
+            .fixedSize()
+            .offset(y: diameter * 0.36)
+            .help(session?.resetsAt.map(formatReset) ?? "")
         }
-        .notchCard()
+    }
+
+    private var reset: String {
+        guard let at = session?.resetsAt else { return "" }
+        let left = max(Int(at.timeIntervalSinceNow), 0), h = left / 3600, m = left % 3600 / 60
+        return h > 0 ? "\(h)h \(m)m" : "\(m)m"
     }
 }
 
 // MARK: - Focus
 
-/// "Focus n/N" or "Break", the time left as the big number, then pause/resume and Stop.
-/// When stopped: "Focus" and the 25/5 and 50/10 presets.
-private struct FocusCard: View {
+/// The timer's dial. Running: "Focus n/N" (or Break), the time left, pause and stop. Stopped: the task to carry on with,
+/// the length set, a button that starts it and one for another usual length.
+private struct FocusFace: View {
     @ObservedObject var timer: PomodoroTimer
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if timer.isActive {
-                Text(label).cardLabel()
-                Spacer(minLength: 2)
-                PomodoroDigits(timer: timer, size: 38, weight: .semibold, color: Palette.text)
-                    .tracking(-1)
+        let start = timer.quickStarts
+        TimerDial(timer: timer, diameter: HomePage.height) {
+            VStack(spacing: 0) {
+                Text(timer.isActive ? timer.caption : lastTask ?? "Focus")
+                    .cardLabel()
+                    .frame(maxWidth: 76)
+                    .help(timer.isActive ? timer.task : lastTask ?? "")
+                PomodoroDigits(timer: timer, size: 28, weight: .semibold, color: Palette.text)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .opacity(timer.isPaused ? 0.6 : 1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: 96)
                     .probe("home.focus.time")
-                PhaseBar(timer: timer)
-                    .probe("home.focus.bar")
-                HStack(spacing: 8) {
-                    CardButton(systemName: timer.isPaused ? "play.fill" : "pause.fill", active: true, height: HomePage.footer,
-                               help: timer.isPaused ? "Resume" : "Pause") { timer.toggle() }
-                    CardButton(systemName: "stop.fill", height: HomePage.footer, help: "Stop") { timer.stopToSetup() }
-                }
-                .padding(.top, HomePage.barGap)
-                .probe("home.focus.buttons")
-            } else {
-                // Stopped: the last task, how much was done today, and the presets to start it again.
-                let today = TaskLog.shared.today.reduce(0) { $0 + $1.minutes }
-                HStack(spacing: 8) {
-                    Text("Focus").cardLabel()
-                    Spacer(minLength: 4)
-                    if today > 0 {
-                        Text("\(today >= 60 ? "\(today / 60)h \(today % 60)m" : "\(today)m") today").cardLabel().fixedSize()
+                Group {
+                    if timer.isActive {
+                        HStack(spacing: 6) {
+                            RoundButton(systemName: timer.isPaused ? "play.fill" : "pause.fill", diameter: 24, main: true,
+                                        help: timer.isPaused ? "Resume" : "Pause") { timer.toggle() }
+                            RoundButton(systemName: "stop.fill", diameter: 24, help: "Stop") { timer.stopToSetup() }
+                        }
+                        .probe("home.focus.buttons")
+                    } else {
+                        HStack(spacing: 4) {
+                            PresetButton(title: start.now.id, main: true, size: 11, height: 20) { timer.startPomodoro(start.now) }.frame(width: 42)
+                            PresetButton(title: start.other.id, size: 11, height: 20) { timer.startPomodoro(start.other) }.frame(width: 42)
+                        }
+                        .probe("home.focus.presets")
                     }
                 }
-                Spacer(minLength: 4)
-                Text(lastTask ?? "No task yet")
-                    .font(.app(16, .semibold))
-                    .foregroundStyle(lastTask == nil ? Palette.text3 : Palette.text)
-                    .lineLimit(2)
-                    .truncationMode(.tail)
-                    .probe("home.focus.task")
-                Spacer(minLength: 8)
-                HStack(spacing: 8) {
-                    PresetButton(title: "25/5") { timer.startPomodoro(.classic) }
-                    PresetButton(title: "50/10") { timer.startPomodoro(.long) }
-                }
-                .probe("home.focus.presets")
+                .frame(height: 26)
+                .padding(.top, 2)
             }
+            .offset(y: 3)
         }
-        .notchCard(active: timer.isActive)
+        .probe("home.focus.dial")
     }
 
     /// The task a preset would carry on with: the one in the field, else the newest in the log.
@@ -221,13 +195,66 @@ private struct FocusCard: View {
         let name = timer.task.trimmingCharacters(in: .whitespacesAndNewlines)
         return name.isEmpty ? TaskLog.shared.recent.first : name
     }
+}
 
-    private var label: String {
-        if timer.mode == .countdown { return "Timer" }
-        switch timer.phase {
-        case .focus: return "Focus \(timer.sessionNumber)/\(timer.sessionsTarget)"
+extension PomodoroTimer {
+    /// What is running: "Focus 1/4", "Break", "Long break" or "Timer".
+    var caption: String {
+        if mode == .countdown { return "Timer" }
+        switch phase {
+        case .focus: return "Focus \(sessionNumber)/\(sessionsTarget)"
         case .shortBreak: return "Break"
         case .longBreak: return "Long break"
+        }
+    }
+}
+
+// MARK: - Music
+
+/// The cover as a dial with the song's progress round it; beside it title, artist and the controls. When nothing plays:
+/// the last song, asleep, and a button to pick it up again.
+private struct MusicSide: View {
+    @ObservedObject var bridge: MusicBridge
+    var coverSpace: Namespace.ID?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: .trailing, spacing: 3) {
+                    if let track = bridge.track {
+                        Text(track.title).songTitle()
+                        Text(track.artist).cardLabel()
+                    } else if let last = bridge.lastPlayed {
+                        Text(last.title).songTitle()
+                        Text(last.artist.isEmpty ? "Last played" : last.artist).cardLabel()
+                    } else {
+                        Text("Music").songTitle()
+                        Text("Nothing played yet").cardLabel()
+                    }
+                }
+                .onHide()
+                .probe("home.title")
+                Group {
+                    if bridge.track != nil {
+                        HStack(spacing: 6) {
+                            RoundButton(systemName: "backward.fill", diameter: 26, help: "Previous") { bridge.previous() }
+                            RoundButton(systemName: bridge.isPlaying ? "pause.fill" : "play.fill", diameter: 32, main: true,
+                                        help: bridge.isPlaying ? "Pause" : "Play") { bridge.playPause() }
+                            RoundButton(systemName: "forward.fill", diameter: 26, help: "Next") { bridge.next() }
+                        }
+                        .probe("home.controls")
+                    } else {
+                        CardButton(systemName: "play.fill", title: "Play", active: true, help: "Play music") { bridge.startMusic() }
+                            .frame(width: 76)
+                            .probe("home.startMusic")
+                    }
+                }
+                .frame(height: 32)
+                .padding(.top, 5)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            CoverDial(bridge: bridge, diameter: HomePage.sideDial, coverSpace: coverSpace)
+                .probe("home.cover")
         }
     }
 }
@@ -241,28 +268,6 @@ struct MatchedCover: ViewModifier {
             content.matchedGeometryEffect(id: "cover", in: space)
         } else {
             content
-        }
-    }
-}
-
-extension String {
-    func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
-}
-
-/// The running phase's elapsed time as a scale bar; moves once a second, still while paused.
-struct PhaseBar: View {
-    @ObservedObject var timer: PomodoroTimer
-
-    var body: some View {
-        if let end = timer.endDate {
-            TimelineView(.periodic(from: end.addingTimeInterval(-100_000), by: 1)) { context in
-                // A running timer's bar takes the accent.
-                ThinBar(fraction: 1 - timer.fractionLeft(at: context.date),
-                        color: timer.isRunning ? Palette.accent : Palette.silver)
-            }
-            .frame(height: 8)
-        } else {
-            ThinBar(fraction: 1 - timer.fractionLeft())
         }
     }
 }
