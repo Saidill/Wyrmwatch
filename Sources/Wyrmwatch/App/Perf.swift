@@ -96,11 +96,13 @@ enum Perf {
     private static func measure(_ name: String) async {
         await wait(2)
         counts = [:]
-        let (cpu0, t0) = (cpuSeconds(), Date())
+        let (cpu0, t0, moves0) = (cpuSeconds(), Date(), mouseMoves())
         await wait(10)
         let cpu = (cpuSeconds() - cpu0) / Date().timeIntervalSince(t0) * 100
         lines.append(String(format: "%@ %6.2f %10.1f", name.padding(toLength: 28, withPad: " ", startingAt: 0), cpu, memoryMB()))
-        lines.append("    changes: " + counts.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+        // Someone using the mouse meanwhile costs the app about 1% in every state.
+        counts["mouse moves"] = Int(mouseMoves() &- moves0)
+        lines.append("    changes: " + counts.filter { $0.value > 0 }.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
     }
 
     private static func run(_ out: URL) async {
@@ -134,6 +136,11 @@ enum Perf {
         display.setting = original
         try? (lines.joined(separator: "\n") + "\n").write(to: out, atomically: true, encoding: .utf8)
         NSApp.terminate(nil)
+    }
+
+    /// How often the mouse has moved: a counter the system keeps.
+    private static func mouseMoves() -> UInt32 {
+        CGEventSource.counterForEventType(.hidSystemState, eventType: .mouseMoved)
     }
 
     /// User + system CPU time used by this process so far.
