@@ -1,3 +1,4 @@
+import Guilloche
 import SwiftUI
 
 struct PopoverView: View {
@@ -38,7 +39,7 @@ struct PopoverView: View {
         .preferredColorScheme(.dark)
     }
 
-    /// The popover as it appears from the menu bar: a rounded sheet of frosted glass that shrinks to fit.
+    /// The popover as it appears from the menu bar: a rounded black sheet, its top in dragon hide, that shrinks to fit.
     private var menuBarWindow: some View {
         let sheet = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return content
@@ -46,6 +47,7 @@ struct PopoverView: View {
                 Color.clear.preference(key: PopoverHeightKey.self, value: geo.size.height)
             })
             .frame(maxHeight: .infinity, alignment: .top)
+            .background(alignment: .top) { HideBackdrop() }
             .background(Palette.bg)
             .background(GlassBackground())
             .overlay { ConfettiView(trigger: sessions.finishCount) }
@@ -62,48 +64,62 @@ struct PopoverView: View {
             .onChange(of: window) { _, _ in fitWindow(height: popoverHeight) }
     }
 
-    /// The Claude page in the open notch: session and week side by side with the forecast, then
-    /// Now / Recent / Usage, each scrolling in its own height.
+    /// The Claude page in the open notch: the session limit on the dial with the week as its inner arc; the running
+    /// sessions on the left; past sessions or token use on the right.
     private var claudePage: some View {
         let session = limits.windows.first { $0.id == "five_hour" }
         let week = limits.windows.first { $0.id == "seven_day" }
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                BigNumberCard(label: "Session", number: session.map { "\(Int($0.utilization.rounded()))%" } ?? "–",
-                              detail: session?.resetsAt.map(formatReset) ?? limits.error ?? "",
-                              warn: (session?.utilization ?? 0) >= 90, fraction: (session?.utilization ?? 0) / 100)
-                    .probe("claude.session")
-                    .cardAppear(0)
-                BigNumberCard(label: "Week", number: week.map { "\(Int($0.utilization.rounded()))%" } ?? "–",
-                              detail: week?.resetsAt.map(formatReset) ?? "",
-                              warn: (week?.utilization ?? 0) >= 90, fraction: (week?.utilization ?? 0) / 100)
-                    .probe("claude.week")
-                    .cardAppear(1)
-                BigNumberCard(label: "Sessions running", number: "\(sessions.sessions.count)",
-                              detail: sessions.waitingCount > 0 ? "\(sessions.waitingCount) waiting for you"
-                                  : sessions.busyCount > 0 ? "\(sessions.busyCount) working" : "Nothing working",
-                              working: sessions.busyCount > 0, waiting: sessions.waitingCount > 0, active: sessions.busyCount > 0)
-                    .probe("claude.running")
-                    .cardAppear(2)
-            }
-            .frame(height: 96)
-            PillToggle(options: ["Now", "Recent", "Usage"], selection: $tab, fill: true)
-                .probe("claude.tabs")
-            ScrollView(.vertical, showsIndicators: false) {
-                Group {
-                    switch tab {
-                    case 1: recentCard
-                    case 2: tokensCard
-                    default: sessionsCard
-                    }
+        return DialPage {
+            VStack(alignment: .leading, spacing: 6) {
+                SectionTitle("Running") {
+                    Text(runningLine).cardLabel()
                 }
-                .id(tab)
-                .transition(.opacity.combined(with: .offset(y: 5)))
+                .padding(.horizontal, 4)
+                .onHide()
+                ScrollView(.vertical, showsIndicators: false) { sessionRows(compact: true).padding(4) }
+                    .frame(maxHeight: .infinity)
+                    .background(Recess(active: sessions.busyCount > 0))
+                    .clipShape(Radius.shape(Radius.card))
             }
-            .frame(height: 128)
-            .probe("claude.list")
+            .probe("claude.running")
+        } middle: {
+            LimitDial(session: session, week: week, diameter: PageSize.dial, caption: "Session")
+                .overlay(alignment: .center) {
+                    Text(week.map { "Week \(Int($0.utilization.rounded()))%" } ?? limits.error ?? "")
+                        .font(.app(11))
+                        .foregroundStyle(week.map { Palette.level($0.utilization, base: Palette.silver) } ?? Palette.text2)
+                        .monospacedDigit()
+                        .multilineTextAlignment(.center)
+                        .lineLimit(week == nil ? 3 : 1)
+                        .frame(width: 104)
+                        .offset(y: 34)
+                }
+                .help(limits.error ?? session?.resetsAt.map(formatReset) ?? "")
+                .probe("claude.dial")
+        } right: {
+            VStack(spacing: 6) {
+                PillToggle(options: ["Recent", "Usage"], selection: Binding(get: { tab == 2 ? 1 : 0 }, set: { tab = $0 + 1 }), fill: true)
+                    .probe("claude.tabs")
+                ScrollView(.vertical, showsIndicators: false) {
+                    Group {
+                        if tab == 2 { tokens(compact: true).padding(8) } else { recentRows(compact: true).padding(4) }
+                    }
+                    .id(tab == 2)
+                    .transition(.opacity)
+                }
+                .frame(maxHeight: .infinity)
+                .background(Recess())
+                .clipShape(Radius.shape(Radius.card))
+                .probe("claude.list")
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .onAppear { if tab != 2 { loadRecent() } }
+    }
+
+    private var runningLine: String {
+        if sessions.waitingCount > 0 { return "\(sessions.waitingCount) waiting" }
+        if sessions.busyCount > 0 { return "\(sessions.busyCount) working" }
+        return sessions.sessions.isEmpty ? "" : "\(sessions.sessions.count) idle"
     }
 
     private var content: some View {
@@ -198,6 +214,7 @@ struct PopoverView: View {
                     .contentTransition(.opacity)
                     .animation(Motion.smooth, value: statusLine)
             }
+            .onHide()
             Spacer()
             if !showSettings {
                 IconButton(systemName: "arrow.clockwise", help: "Refresh", rotation: refreshTurns) {
@@ -275,8 +292,7 @@ struct PopoverView: View {
     private var sessionsCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle("Sessions") {
-                // In the notch the "Sessions running" number right above already says how many.
-                if !inNotch, !sessions.sessions.isEmpty {
+                if !sessions.sessions.isEmpty {
                     Text("\(sessions.sessions.count)")
                         .font(.app(11, .semibold))
                         .foregroundStyle(Palette.text)
@@ -287,24 +303,26 @@ struct PopoverView: View {
                         .contentTransition(.numericText())
                 }
             }
-            if sessions.sessions.isEmpty {
-                HStack(spacing: 8) {
-                    Text("Start `claude` in a terminal and it shows up here.")
-                        .font(.app(13))
-                        .foregroundStyle(Palette.text2)
-                }
-                .padding(.vertical, 4)
-            } else {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    VStack(spacing: 2) {
-                        ForEach(sessions.sessions) { session in
-                            SessionRow(session: session, now: context.date)
-                        }
-                    }
+            sessionRows()
+        }
+        .card()
+    }
+
+    @ViewBuilder private func sessionRows(compact: Bool = false) -> some View {
+        if sessions.sessions.isEmpty {
+            Text("Start `claude` in a terminal and it shows up here.")
+                .font(.app(13))
+                .foregroundStyle(Palette.text2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(compact ? 8 : 0)
+                .padding(.vertical, compact ? 0 : 4)
+        } else {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                VStack(spacing: 2) {
+                    ForEach(sessions.sessions) { SessionRow(session: $0, now: context.date, compact: compact) }
                 }
             }
         }
-        .card()
     }
 
     // MARK: Recent
@@ -312,26 +330,30 @@ struct PopoverView: View {
     private var recentCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle("Pick up where you left off")
-            if recent.items.isEmpty {
-                HStack(spacing: 8) {
-                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(Palette.text3)
-                    Text(recent.loaded ? "No past sessions yet." : "Looking for past sessions…")
-                        .font(.app(13))
-                        .foregroundStyle(Palette.text2)
-                }
-                .padding(.vertical, 4)
-            } else {
-                VStack(spacing: 2) {
-                    ForEach(recent.items) { RecentRow(session: $0) }
-                }
-            }
+            recentRows()
         }
         .card()
     }
 
+    @ViewBuilder private func recentRows(compact: Bool = false) -> some View {
+        if recent.items.isEmpty {
+            Text(recent.loaded ? "No past sessions yet." : "Looking for past sessions…")
+                .font(.app(13))
+                .foregroundStyle(Palette.text2)
+                .padding(compact ? 8 : 0)
+                .padding(.vertical, compact ? 0 : 4)
+        } else {
+            VStack(spacing: 2) {
+                ForEach(recent.items) { RecentRow(session: $0, compact: compact) }
+            }
+        }
+    }
+
     // MARK: Tokens
 
-    private var tokensCard: some View {
+    private var tokensCard: some View { tokens().card() }
+
+    private func tokens(compact: Bool = false) -> some View {
         let week = range == 1
         let summary = week ? usage.lastSevenDays : usage.today
         let values = week ? usage.weekByDay : usage.todayByHour
@@ -344,21 +366,24 @@ struct PopoverView: View {
             return week ? "on \(weekdayLabels[i])" : String(format: "at %02d:00", i)
         }()
 
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: compact ? 8 : 12) {
             SectionTitle("Tokens") {
                 PillToggle(options: ["Today", "Week"], selection: $range)
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(formatTokens(bigNumber))
-                    .font(.app(28, .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(hoveredBar == nil ? AnyShapeStyle(Palette.text) : AnyShapeStyle(Palette.silverGradient))
-                    .contentTransition(.numericText())
-                    .animation(Motion.quick, value: bigNumber)
-                Text(caption)
-                    .font(.app(13))
-                    .foregroundStyle(Palette.text2)
+            let number = Text(formatTokens(bigNumber))
+                .font(.app(28, .semibold))
+                .monospacedDigit()
+                .foregroundStyle(hoveredBar == nil ? Palette.text : Palette.ice)
+                .contentTransition(.numericText())
+                .animation(Motion.quick, value: bigNumber)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            let what = Text(caption).font(.app(compact ? 11 : 13)).foregroundStyle(Palette.text2)
+            if compact {
+                VStack(alignment: .leading, spacing: 0) { number; what }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { number; what }
             }
 
             InteractiveBars(
@@ -366,16 +391,17 @@ struct PopoverView: View {
                 labels: week ? weekdayLabels : ["00", "06", "12", "18"],
                 current: week ? 6 : hour,
                 future: week ? nil : hour + 1,
+                height: compact ? 40 : 60,
                 hovered: $hoveredBar
             )
             .id(range) // regrow the bars when switching ranges
 
-            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-                GridRow {
+            // Side by side, or one under the other in the notch's narrow column.
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: compact ? 1 : 2)
+            LazyVGrid(columns: columns, spacing: compact ? 4 : 6) {
+                Group {
                     Chip(label: "Output", value: formatTokens(summary.output), color: Palette.silver)
                     Chip(label: "Input", value: formatTokens(summary.input), color: Palette.silver)
-                }
-                GridRow {
                     Chip(label: "Cache", value: formatTokens(summary.cacheRead + summary.cacheWrite), color: Palette.text3)
                     Chip(label: "Replies", value: summary.messages.formatted(), color: Palette.text)
                 }
@@ -387,7 +413,6 @@ struct PopoverView: View {
                     .foregroundStyle(Palette.text3)
             }
         }
-        .card()
     }
 
     private func modelLine(_ models: [ModelUsage]) -> String {
@@ -406,43 +431,29 @@ struct PopoverView: View {
     }
 }
 
-// MARK: - Session row
-
-/// One big number in a card: a label, the number (38 pt), and a line of detail; optional 4 pt bar and status dot.
-struct BigNumberCard: View {
-    let label: String
-    let number: String
-    var detail: String = ""
-    var warn = false
-    var fraction: Double?
-    var working = false
-    var waiting = false
-    var active = false
+/// The hide behind the top of the popover, at rest: the pattern starts at the menu bar icon and fades to black.
+private struct HideBackdrop: View {
+    @State private var texture: HideTexture?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text(label).cardLabel()
-                Spacer(minLength: 4)
-                ClaudeStatusDot(working: working, waiting: waiting)
+        ZStack(alignment: .top) {
+            if let texture {
+                Image(decorative: texture.rest, scale: HideTexture.pixelsPerPoint)
+                    // The middle of the pattern, where the scales run together, stays out of sight.
+                    .offset(y: HideTexture.area.minY - 20)
+                    .mask(LinearGradient(colors: [.black.opacity(0.7), .clear], startPoint: .top, endPoint: .bottom))
+                    .transition(.opacity)
             }
-            Spacer(minLength: 2)
-            Text(number)
-                .bigNumber()
-                .foregroundStyle(warn ? Palette.warn : Palette.text)
-                .contentTransition(.numericText())
-                .animation(Motion.smooth, value: number)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if let fraction {
-                ThinBar(fraction: fraction, color: warn ? Palette.warn : Palette.accent).padding(.top, 2)
-            }
-            Spacer(minLength: 4)
-            Text(detail).cardLabel()
         }
-        .notchCard(active: active)
+        .frame(width: 344, height: 210, alignment: .top)
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear { HideTexture.load { made in withAnimation(Motion.smooth) { texture = made } } }
     }
 }
+
+// MARK: - Session row
 
 /// Date, time and next event under the header, unless Info is switched off.
 struct InfoHeaderLine: View {
@@ -472,14 +483,16 @@ struct ModuleCardsRow: View {
 struct SessionRow: View {
     let session: LiveSession
     let now: Date
+    /// Smaller, for the notch's narrow column.
+    var compact = false
     @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 8) {
             ZStack {
                 Circle()
-                    .strokeBorder(session.isBusy ? Palette.accent : session.isWaiting ? Palette.text2 : Palette.hairline, lineWidth: 1)
-                    .frame(width: 32, height: 32)
+                    .strokeBorder(session.isBusy ? Palette.accent : session.isWaiting ? Palette.ice : Palette.unlit, lineWidth: 1)
+                    .frame(width: compact ? 26 : 32, height: compact ? 26 : 32)
                 if session.isBusy {
                     WorkingBadge(hovering: hovering)
                         .transition(.scale.combined(with: .opacity))
@@ -511,13 +524,13 @@ struct SessionRow: View {
                 .opacity(hovering ? 1 : 0)
                 .offset(x: hovering ? 0 : -6)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 8)
+        .padding(.horizontal, compact ? 6 : 8)
+        .padding(.vertical, compact ? 5 : 8)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(hovering ? Palette.hover : .clear)
         )
-        .padding(.horizontal, -8)
+        .padding(.horizontal, compact ? 0 : -8)
         .contentShape(Rectangle())
         .onHover { h in withAnimation(Motion.quick) { hovering = h } }
         .onTapGesture { TerminalLauncher.focus(session) }
@@ -532,7 +545,7 @@ struct SessionRow: View {
     private var detail: String {
         let elapsed = session.statusSince.map { formatClock(now.timeIntervalSince($0)) } ?? ""
         if session.isBusy { return "Working · \(elapsed)" }
-        if session.isWaiting { return "Waiting for you · \(elapsed)" }
+        if session.isWaiting { return "\(compact ? "Waiting" : "Waiting for you") · \(elapsed)" }
         return "Done · \(session.shortFolder)"
     }
 }
@@ -566,6 +579,8 @@ private struct ContentHeightKey: PreferenceKey {
 
 struct RecentRow: View {
     let session: RecentSession
+    /// Smaller, for the notch's narrow column.
+    var compact = false
     @State private var hovering = false
 
     var body: some View {
@@ -574,9 +589,9 @@ struct RecentRow: View {
                 .font(.system(size: 11, weight: hovering ? .semibold : .regular))
                 .foregroundStyle(hovering ? Palette.onSilver : Palette.silver)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 32, height: 32)
+                .frame(width: compact ? 26 : 32, height: compact ? 26 : 32)
                 .background(Circle().fill(hovering ? Palette.silver : .clear))
-                .overlay(Circle().strokeBorder(Palette.hairline, lineWidth: hovering ? 0 : 1))
+                .overlay(Circle().strokeBorder(Palette.unlit, lineWidth: hovering ? 0 : 1))
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(session.title)
@@ -596,13 +611,13 @@ struct RecentRow: View {
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 8)
+        .padding(.horizontal, compact ? 6 : 8)
+        .padding(.vertical, compact ? 5 : 8)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(hovering ? Palette.hover : .clear)
         )
-        .padding(.horizontal, -8)
+        .padding(.horizontal, compact ? 0 : -8)
         .contentShape(Rectangle())
         .onHover { h in withAnimation(Motion.quick) { hovering = h } }
         .onTapGesture { TerminalLauncher.resume(sessionId: session.id, cwd: session.cwd) }

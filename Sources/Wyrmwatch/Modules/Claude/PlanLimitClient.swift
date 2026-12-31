@@ -37,12 +37,11 @@ final class PlanLimitClient: ObservableObject {
     private static let samplesKey = "forecast.samples"
     private static let samplesWindowKey = "forecast.window"
 
-    /// Self-test: fixed numbers instead of the account's real ones (nil: back to the real ones).
+    /// Self-test: other made-up numbers (nil: back to the usual ones).
     private var frozenForTesting = false
-    func injectForTesting(_ windows: [LimitWindow]?) {
-        frozenForTesting = windows != nil
-        if let windows { self.windows = windows } else { Task { await refresh() } }
-    }
+    func injectForTesting(_ windows: [LimitWindow]?) { self.windows = windows ?? Self.sample }
+    private static let sample = [LimitWindow(id: "five_hour", utilization: 24, resetsAt: Date().addingTimeInterval(3 * 3600 + 20 * 60)),
+                                 LimitWindow(id: "seven_day", utilization: 41, resetsAt: Date().addingTimeInterval(4 * 86400))]
 
     var fiveHourPercent: Double? { windows.first { $0.id == "five_hour" }?.utilization }
 
@@ -50,7 +49,13 @@ final class PlanLimitClient: ObservableObject {
     /// Set after an HTTP 429 so we stop asking until the server says it's OK again.
     private var backoffUntil: Date?
 
-    init() {
+    /// Not `live`: made-up numbers, and the account is never read (the self-test and the measurements).
+    init(live: Bool = true) {
+        guard live else {
+            frozenForTesting = true
+            windows = Self.sample
+            return
+        }
         let defaults = UserDefaults.standard
         samples = defaults.data(forKey: Self.samplesKey)
             .flatMap { try? JSONDecoder().decode([LimitForecast.Sample].self, from: $0) } ?? []

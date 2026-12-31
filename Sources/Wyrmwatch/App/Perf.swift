@@ -3,7 +3,8 @@ import AppKit
 import Darwin
 
 /// Puts the notch in each state for a while and measures the app's own CPU and memory there.
-/// Run: <app>/Contents/MacOS/<exe> --perf <output file>   (or scripts/measure-perf.sh)
+/// Run: scripts/measure-perf.sh (every group of states at once, each in its own copy of the app), or
+/// <app>/Contents/MacOS/<exe> --perf <output file> [--only <group>,<group>] for one after another.
 @MainActor
 enum Perf {
     static var isRequested: Bool { CommandLine.arguments.contains("--perf") }
@@ -19,17 +20,99 @@ enum Perf {
         Task { await run(out) }
     }
 
+    private static var lines: [String] = []
+
+    /// The states, in groups that don't depend on each other.
+    private static let groups: [(name: String, run: @MainActor () async -> Void)] = [
+        ("closed", {
+            let notch = NotchWindowController.shared, registry = notch.model.registry
+            registry.onlyForTesting = []
+            await measure("closed")
+            registry.onlyForTesting = ["pomodoro"]
+            AppModels.pomodoro.timer.runForTesting(phase: .focus, secondsLeft: 20 * 60)
+            await measure("live: pomodoro")
+            await still { await measure("live: pomodoro, still") }
+            AppModels.pomodoro.timer.reset()
+            registry.onlyForTesting = []
+            notch.open()
+            await wait(1.5)
+            notch.close()
+            await measure("closed again")
+        }),
+        ("live", {
+            let notch = NotchWindowController.shared, registry = notch.model.registry
+            registry.onlyForTesting = ["claude"]
+            await measure(registry.active == nil ? "live: claude (inactive)" : "live: claude")
+            registry.onlyForTesting = ["music"]
+            play()
+            await measure("live: music")
+            registry.onlyForTesting = nil
+            notch.open()
+            await measure("open: music on")
+            AppModels.music.bridge.injectForTesting(track: nil, playing: false)
+            await measure("open: idle")
+        }),
+        // Each page on its own, since each draws different things.
+        ("pages", {
+            NotchWindowController.shared.open()
+            play()
+            for tab in NotchTab.allCases {
+                UserDefaults.standard.set(tab.rawValue, forKey: NotchTab.storageKey)
+                await measure("open: \(tab.rawValue) page")
+            }
+        }),
+        ("motion", {
+            let notch = NotchWindowController.shared
+            notch.open()
+            await still { await measure("open, still") }
+            // The pointer going round over the open notch, sixty times a second: its light follows.
+            let centre = notch.window.map { NSPoint(x: $0.frame.midX, y: $0.frame.maxY - 100) } ?? .zero
+            var turn = 0.0
+            let hand = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { _ in
+                MainActor.assumeIsolated {
+                    turn += 0.05
+                    notch.pointer.send(NSPoint(x: centre.x + cos(turn) * 220, y: centre.y + sin(turn * 1.3) * 60))
+                }
+            }
+            await measure("open, pointer moving")
+            hand.invalidate()
+        }),
+    ]
+
+    private static func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+
+    /// With Reduce Motion on, as the app's own setting has it.
+    private static func still(_ work: () async -> Void) async {
+        UserDefaults.standard.set(true, forKey: MotionPreference.forceKey)
+        await work()
+        UserDefaults.standard.removeObject(forKey: MotionPreference.forceKey)
+    }
+
+    private static func play() {
+        AppModels.music.bridge.injectForTesting(
+            track: NowPlaying(id: "PERF", title: "Song", artist: "Artist", album: "", duration: 240), playing: true)
+    }
+
+    private static func measure(_ name: String) async {
+        await wait(2)
+        counts = [:]
+        let (cpu0, t0) = (cpuSeconds(), Date())
+        await wait(10)
+        let cpu = (cpuSeconds() - cpu0) / Date().timeIntervalSince(t0) * 100
+        lines.append(String(format: "%@ %6.2f %10.1f", name.padding(toLength: 28, withPad: " ", startingAt: 0), cpu, memoryMB()))
+        lines.append("    changes: " + counts.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+    }
+
     private static func run(_ out: URL) async {
         let notch = NotchWindowController.shared
         let registry = notch.model.registry
         let display = DisplayModeController.shared
         let original = display.setting
-        let saved = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?
-            .filter { $0.key.hasPrefix("pomodoro.") } ?? [:]
+        let before = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
         notch.holdOpenForTesting = true
         if display.notchScreen != nil { display.setting = .notch }
-        // Let the launch work finish first (reading a week of Claude Code history).
-        try? await Task.sleep(for: .seconds(20))
+        // Let the launch finish first: the dragon's pictures, the hide. (Usage and limits are made up here.)
+        await wait(5)
 
         let sources: [(String, ObservableObjectPublisher)] = [
             ("sessions", AppModels.sessions.objectWillChange), ("usage", AppModels.usage.objectWillChange),
@@ -39,65 +122,17 @@ enum Perf {
         for (name, publisher) in sources {
             publisher.sink { _ in MainActor.assumeIsolated { count(name) } }.store(in: &watchers)
         }
-        var lines = ["state                  cpu %   memory MB   (15 s each, after 2 s to settle; token scan every 60 s)"]
-        func measure(_ name: String) async {
-            try? await Task.sleep(for: .seconds(2))
-            counts = [:]
-            let (cpu0, t0) = (cpuSeconds(), Date())
-            try? await Task.sleep(for: .seconds(15))
-            let cpu = (cpuSeconds() - cpu0) / Date().timeIntervalSince(t0) * 100
-            let line = String(format: "%@%6.2f   %8.1f", name.padding(toLength: 22, withPad: " ", startingAt: 0), cpu, memoryMB())
-            lines.append(line)
-            lines.append("    changes: " + counts.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
-            counts = [:]
-            print(line)
-        }
 
-        registry.onlyForTesting = []
-        await measure("closed")
+        let args = CommandLine.arguments
+        let only = args.firstIndex(of: "--only").flatMap { args.count > $0 + 1 ? args[$0 + 1].split(separator: ",").map(String.init) : nil }
+        for group in groups where only?.contains(group.name) ?? true { await group.run() }
 
-        registry.onlyForTesting = ["pomodoro"]
-        AppModels.pomodoro.timer.runForTesting(phase: .focus, secondsLeft: 20 * 60)
-        await measure("live: pomodoro")
-        UserDefaults.standard.set(true, forKey: MotionPreference.forceKey)
-        await measure("live: pomodoro, still")
-        UserDefaults.standard.removeObject(forKey: MotionPreference.forceKey)
-        AppModels.pomodoro.timer.reset()
-
-        registry.onlyForTesting = ["claude"]
-        await measure(registry.active == nil ? "live: claude (inactive)" : "live: claude")
-
-        registry.onlyForTesting = ["music"]
-        AppModels.music.bridge.injectForTesting(
-            track: NowPlaying(id: "PERF", title: "Song", artist: "Artist", album: "", duration: 240), playing: true)
-        await measure("live: music")
-
-        registry.onlyForTesting = nil
-        notch.open()
-        await measure("expanded (music on)")
-        AppModels.music.bridge.injectForTesting(track: nil, playing: false)
-        await measure("expanded (idle)")
-        // Each page on its own, since each draws different things.
-        let tabBefore = UserDefaults.standard.object(forKey: NotchTab.storageKey)
-        for tab in NotchTab.allCases {
-            UserDefaults.standard.set(tab.rawValue, forKey: NotchTab.storageKey)
-            await measure("  tab: \(tab.rawValue)")
-        }
-        UserDefaults.standard.set(tabBefore, forKey: NotchTab.storageKey)
-        UserDefaults.standard.set(true, forKey: MotionPreference.forceKey)
-        await measure("expanded, still")
-        UserDefaults.standard.removeObject(forKey: MotionPreference.forceKey)
-        notch.close()
-        registry.onlyForTesting = []
-        await measure("closed again")
-
-        for key in UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?.keys
-            .filter({ $0.hasPrefix("pomodoro.") }) ?? [] where saved[key] == nil {
-            UserDefaults.standard.removeObject(forKey: key)
-        }
-        for (key, value) in saved { UserDefaults.standard.set(value, forKey: key) }
+        // Everything as it was, for a run on the real app's settings.
+        let after = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        for key in after.keys where before[key] == nil { UserDefaults.standard.removeObject(forKey: key) }
+        for (key, value) in before { UserDefaults.standard.set(value, forKey: key) }
         display.setting = original
-        try? lines.joined(separator: "\n").write(to: out, atomically: true, encoding: .utf8)
+        try? (lines.joined(separator: "\n") + "\n").write(to: out, atomically: true, encoding: .utf8)
         NSApp.terminate(nil)
     }
 

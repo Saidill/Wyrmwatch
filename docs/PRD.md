@@ -80,31 +80,31 @@ Fungsi: closed tidak mengganggu sama sekali, live memberi satu info terpenting t
 - Lagu berganti hanya memunculkan pop singkat (2,5 detik) dan bisa dimatikan di Settings.
 - Saat expanded, pop tidak muncul. Event cukup ditandai di dalam panel.
 
-**Isi state expanded** (layout kartu, terinspirasi pola Perch: kartu sama tinggi, satu angka besar per kartu, tab ikon kecil. Hanya polanya yang dipelajari, tidak ada aset atau tampilan yang ditiru)
+**Isi state expanded** (sejak 31 Des 2026 ditata seperti jam kronograf: satu dial tepat di bawah kamera, satu kolom di kiri dan kanannya, saling mencerminkan. Menggantikan layout kartu.)
 
 Lebar tetap ±640 pt (panel 620 + flare). Tinggi mengikuti isi tab aktif (`GeometryReader`, spring response 0,45, damping 0,8). Window tetap 680 × 420 dan tidak pernah di-resize.
 
-1. **Header**: grid 3 kolom [kiri | lebar notch fisik | kanan].
-    - Kiri: naga (tinggi notch − 2 pt) berdiri di garis tanah 1 pt selebar panel, lalu 4 tab ikon (Home, Focus, Music, Claude) tanpa kotak: ikon 16 pt di area 28 × 28, jarak 4. Tab aktif berwarna tulang dengan garis pendek 16 × 2 pt di garis tanah.
-    - Tengah: kosong (kamera). Naga tidak lagi di sini karena tertutup kamera di notch fisik. Self-test memeriksa bahwa naga tidak menyentuh area kamera.
+1. **Header**: grid 3 kolom [kiri | lebar notch fisik | kanan], hitam polos supaya menyatu dengan notch fisik.
+    - Kiri: naga (tinggi notch − 2 pt), lalu 4 tab ikon (Home, Focus, Music, Claude) tanpa kotak: ikon 16 pt di area 32 × 28. Tab aktif berwarna es dengan titik cahaya kecil yang meluncur di bawahnya.
+    - Tengah: kosong (kamera). Self-test memeriksa bahwa naga tidak menyentuh area kamera.
     - Kanan: jam 11 pt, selalu dua digit untuk jam dan menit ("01.08").
     - Settings bukan tab. Dibuka lewat klik kanan notch (menu About / Settings… / Quit, membuka jendela Settings) atau ikon menu bar.
     - Fungsi: pindah halaman dengan satu klik dan melihat jam tanpa menutupi apa pun.
-2. **Home**: 3 kartu sejajar, tinggi sama 120 pt, gap 8, kolom [1 | 1,25 | 1], padding 12.
-    - Claude: "Claude" + titik merah berdenyut dan "working" saat busy (atau titik putih dan "waiting" saat Claude menunggu kamu), persen sesi besar + scale bar, lalu 1 baris status: alat yang sedang dipakai (dari ekor transkrip, misalnya "Editing HomePage.swift") atau nama proyek, plus waktu reset (ellipsis).
-    - Music: cover 48 pt + judul + artis, scale bar, lalu 3 tombol [1 | 1,3 | 1]: previous, play/pause (aktif), next. Musik mati → lagu terakhir (diredupkan, "· last played"; judul dan artis disimpan antar-launch) + "Play music".
-    - Focus: "Focus n/N", "Break", atau "Timer", waktu besar, scale bar fase, lalu pause/resume dan Stop. Timer berhenti → tugas terakhir (16 pt), total hari ini, dan preset 25/5 dan 50/10.
-    - Fungsi: ringkasan tiga hal terpenting (Claude, musik, fokus) dalam satu pandangan, masing-masing dengan satu aksi utama.
-3. **Focus**: lihat Spesifikasi modul → Pomodoro. Kiri: kartu waktu 200 × 120 (nama tugas, waktu 38 pt, kontrol) dan kartu Today. Kanan: segmented Pomodoro | Timer, kolom tugas + chip nama terakhir, lalu preset mode yang dipilih.
+2. **Home** (tinggi 132 pt): tiga dial segaris.
+    - Kiri, Claude: dial 104 pt dengan persen sesi di skalanya, persen minggu di busur dalam, dan waktu reset di celah bawah. Di sebelahnya titik status, yang sedang dikerjakan ("Editing HomePage.swift", "wyrmwatch is waiting for you", "No session running"), dan "Week n%".
+    - Tengah, Focus: dial 132 pt dengan 60 garis untuk satu fase. Berjalan → "Focus n/N", "Break", atau "Timer", waktu, pause/resume, dan Stop. Berhenti → tugas terakhir, durasi yang sedang dipasang, tombol untuk memulainya, dan satu tombol durasi umum lain (25/5 atau 50/10).
+    - Kanan, Music: dial cover 104 pt dengan progres lagu di sekelilingnya, lalu judul, artis, dan previous / play-pause / next. Musik mati → lagu terakhir yang diredupkan + "Play".
+    - Fungsi: ringkasan tiga hal terpenting (Claude, fokus, musik) dalam satu pandangan, masing-masing dengan satu aksi utama.
+3. **Focus** (176 pt): dial timer 176 pt di tengah (keterangan fase, waktu 38 pt, titik sesi, Start atau pause + Stop). Kiri: kolom tugas + chip nama terakhir ("Working on …" saat berjalan) dan daftar Today. Kanan: segmented Pomodoro | Timer, preset 2 × 2, lalu +1/+5 min saat berjalan, stepper Custom, atau Length untuk Timer.
     - Fungsi: menyiapkan, menjalankan, dan meninjau sesi kerja hari ini di satu halaman.
-4. **Music**: kartu cover 152 × 152 + kartu info (judul 16 semibold, artis · album atau nama app pemutar, scale bar yang bisa digeser, lalu shuffle/previous/play-pause/next/repeat; shuffle dan repeat hanya untuk Apple Music). Playlist library di bawahnya kalau Music menyediakannya.
+4. **Music** (176 pt): dial cover 176 pt. Skalanya bisa digeser untuk maju/mundur; geseran harus mulai di skala, jadi klik di cover tidak pernah melompatkan lagu. Kiri: judul, artis · album, posisi, shuffle/previous/play-pause/next/repeat (shuffle dan repeat hanya untuk Apple Music). Kanan: playlist library, 7 baris, kalau Music menyediakannya.
     - Fungsi: melihat dan mengendalikan lagu yang sedang diputar dari app mana pun, dan memilih lagu lain dari playlist Apple Music.
-5. **Claude**: 3 kartu angka besar (Session %, Week %, Sessions running), lalu Now (sesi dengan Jump; sesi yang menunggu ditandai "?" dan "Waiting for you") / Recent / Usage.
+5. **Claude** (176 pt): dial limit 176 pt (Session, Week, "resets in …"). Kiri: sesi yang berjalan (klik = Jump; yang menunggu ditandai "?"). Kanan: Recent atau Usage.
     - Fungsi: memantau limit dan semua sesi Claude Code, lalu melompat ke terminal sesi yang butuh perhatian.
 
-Gerak: kartu muncul bergiliran (stagger 30 ms, fade + geser 4 pt), angka besar memakai `contentTransition(.numericText())`, cover memakai `matchedGeometryEffect` antara live dan expanded, tombol scale 0,96 saat ditekan, mengikuti Reduce Motion, dan semua animasi berulang berhenti saat notch tertutup.
+Gerak: jarum dial menyapu dari nol saat halaman muncul (`sweep`), kolom menyusul dial (stagger 30 ms, fade + geser 4 pt), kulit naga berputar satu sisik saat pindah tab (`click`), angka besar memakai `contentTransition(.numericText())`, cover memakai `matchedGeometryEffect` antara live dan expanded, tombol scale 0,96 saat ditekan, mengikuti Reduce Motion, dan semua animasi berulang berhenti saat notch tertutup.
 
-Popover menu bar (mode Menu bar) tetap memakai tata letak vertikal 344 pt.
+Popover menu bar (mode Menu bar) tetap memakai tata letak vertikal 344 pt, dengan kulit naga (diam) di balik headernya.
 
 ## Spesifikasi modul
 
@@ -214,22 +214,28 @@ Fungsi: melihat dan mengendalikan musik tanpa pindah app.
 
 - **Maskot**: naga lama (`Views/Dragon.swift` dan ikon game-icons.net) dihapus. Penggantinya adalah slot `WyrmSlot(state:look:)` di celah tengah header dan di kiri notch live. Fungsi: menunjukkan status Claude sekilas (tidur, mengintip, bekerja, menunggu, selesai) tanpa teks.
     - State: `hidden`, `peek`, `working`, `alert`, `done`, `sleep`. Pemetaan: user idle lama (> 5 menit) → sleep, Claude busy → working, Claude menunggu input → alert, sesi selesai → done, selain itu peek.
-    - Maskotnya **naga sprite**: "Dragon - Fully Animated" oleh Cethiel (OpenGameArt, CC0). Sprite sheet per animasi ada di `Resources/Dragon/` + `dragon.json` (30 fps, tinggi 96 px, total ±1,1 MB), dibuat oleh `scripts/make-dragon-atlas.py`. Sejak 24 Des 2026 skrip itu mewarnainya untuk desain Midnight: sisik di gradasi biru tengah malam sampai biru elektrik, perut, tanduk, dan cakar biru es, mata biru menyala, dan api dari "Lots of game effects" (Soluna Software, CC0) jadi biru. Naga kartun sempat dicoba hari yang sama dan ditolak (lihat `docs/MASCOT.md`).
+    - Maskotnya **naga sprite**: "Dragon - Fully Animated" oleh Cethiel (OpenGameArt, CC0). Sprite sheet per animasi ada di `Resources/Dragon/` + `dragon.json` (30 fps, tinggi 96 px, total ±1,1 MB), dibuat oleh `scripts/make-dragon-atlas.py`. Skrip itu mewarnainya: sisik di gradasi biru tengah malam sampai biru elektrik, perut, tanduk, dan cakar biru es, mata biru menyala, dan api dari "Lots of game effects" (Soluna Software, CC0) jadi biru. Sejak 31 Des 2026 ia juga lebih terang dengan tepi atas pucat (cahaya bulan), supaya terbaca di hitam pekat pada 22 pt. Naga kartun sempat dicoba hari yang sama dan ditolak (lihat `docs/MASCOT.md`).
     - Animasi per state: peek → Idle, working → Walking, alert → Idle Battle, done → Attack 1 dengan semburan api biru (sekali, lalu Idle), sesekali saat peek → Attack 2 (berdiri lalu menerkam), sleep → rebah (akhir animasi Death) lalu bernapas pelan, bangun → rebah diputar mundur.
     - `DragonSpriteView`: satu `CALayer`, frame berganti lewat `CAKeyframeAnimation` pada `contentsRect` (dikerjakan render server, tanpa redraw SwiftUI per frame). Pindah state dengan crossfade 150 ms. Saat notch tertutup atau Reduce Motion aktif: satu frame diam, tanpa animasi.
     - Naga tidak lagi menoleh ke kursor (sprite tidak bisa), jadi pelacakan kursor 15 fps di header dihapus. RiveRuntime dilepas dari app.
     - Kredit pembuat ada di README dan panel About (klik kanan notch → About Wyrmwatch).
 - **Tiga elemen khas** (hanya tiga):
-    1. **Ember Edge**: tepi bawah notch 1,5 pt. Claude bekerja → biru `#4F8CFF` dengan cahaya yang bergerak pelan di sepanjang tepi; Claude menunggu → putih berdenyut pelan; idle → tidak ada. Core Animation, maks. 30 fps, berhenti saat notch tertutup atau Reduce Motion. Fungsi: status Claude terbaca dari ujung mata tanpa membaca apa pun. Bersama cahaya tile aktif dan glow bar, ini satu-satunya cahaya di app.
-    2. **Wyrm di sarangnya**: maskot di celah kamera dan di kiri notch live (lihat Maskot). State sleep / peek / working / alert / done.
-    3. **Glow bar**: setiap progress bar adalah kapsul halus setinggi ¾ barisnya, berisi gradasi biru yang sedikit bercahaya (putih untuk lagu, coral untuk usage ≥ 90%), di atas track biru pudar. Nilainya meluncur dengan `Motion.smooth`. Menggantikan scale bar (sisik) sejak 24 Des 2026.
-- **Desain Midnight** (24 Des 2026, menggantikan Hearth atas permintaan pengguna: "grand design" yang modern dengan referensi luar). Referensinya Dynamic Island dan Live Activities Apple, NotchNook dan Alcove, serta permukaan gelap Raycast dan Linear. Keputusan: (1) setiap blok adalah **tile** kaca navy (gradasi `#111A2D` → `#0A101D`, radius 18, padding 12 × 10) dengan tepi 1 pt yang terang di atas (putih 11 % → 3,5 %); tile yang sedang berjalan bertepi biru dan diberi cahaya biru lembut dari tepi atas; (2) kontrol berupa **isi**, bukan garis: putih-biru 7,5 % saat diam, 16 % saat aktif/hover, dan aksi utama blok (play, Start, Jump) biru solid bergradasi; (3) tab di atas kapsul pudar dengan pill yang meluncur ke tab aktif; garis tanah header dihapus; (4) angka utama SF Rounded bold, judul SF Rounded, label dan isi SF. Hearth tetap tercatat di `docs/directions/README.md`.
-- **Tema** (`Views/Theme.swift`, `Views/Design.swift`): bg `#000`, tile `#111A2D` → `#0A101D`, garis `#1D2539`, teks `#F2F5FB`, sekunder `#8F9AB1`, redup `#5D6885`, biru lembut (ring, visualizer) `#9EC0FF`. Aksen biru elektrik `#4F8CFF` (dalam gradasi ke `#2A5BDE`) untuk yang sedang berjalan dan yang dipilih. Satu warna hangat, coral `#FF7A66`, hanya untuk usage ≥ 90 % dan reset yang sudah dekat. Jendela Settings memakai palet Midnight yang sama dalam isi solid (`SettingsPalette`).
-- Radius: tile 18, tombol 11, preset 12, tab 9, cover 11–20; kontrol yang radiusnya setengah tinggi digambar sebagai kapsul biasa.
-- **Tipografi**: hanya 5 ukuran (11 label, 13 isi, 16 judul, 28 dan 38 angka utama), regular dan semibold (bold untuk angka utama), `monospacedDigit` untuk angka, rata kiri, satu elemen utama (terbesar) per blok. Ukuran 16 ke atas memakai SF Rounded, sisanya SF. (Settings memakai ukuran sistemnya sendiri.)
+    1. **Kulit naga** (`Views/HideView.swift`, `Sources/Guilloche`): latar notch terbuka, pop, dan header popover. Sisik berlunas diukir seperti guilloché pada dial jam, memancar dari kamera (84 sisik per putaran, makin besar ke luar), biru tengah malam yang terbakar ke hitam di tepinya. Dihitung sekali di kode saat app mulai (±0,1 detik, tanpa file gambar), lalu Core Animation yang menggerakkan cahayanya. Setiap cahaya punya arti: pointer adalah lampu (sisik menyala dari arah pointer), satu gelombang keluar dari kamera saat notch terbuka dan saat sesi selesai, napas pelan selama Claude bekerja, dan kulit berputar satu sisik tiap pindah tab seperti bezel. Di pop ia redup supaya teks terbaca. Saat notch tidak terbuka, status Claude tetap tampil sebagai **Ember Edge**: garis 1,5 pt di tepi bawah, biru dengan cahaya yang bergerak saat bekerja, putih berdenyut saat menunggu, tidak ada saat idle.
+    2. **Wyrm**: maskot di kiri header dan di kiri notch live (lihat Maskot). State sleep / peek / working / alert / done.
+    3. **Dial** (`Views/Dial.swift`): semua yang diukur (limit, waktu, lagu) adalah sub-dial kronograf yang tenggelam di kulitnya: 48–60 garis yang menyala seperti ekor komet sampai ke jarum putih, dengan nilai kedua sebagai busur tipis di dalamnya. Di notch live versinya 13 pt (cincin + jarum). Yang tersisa sebagai bar hanya limit di popover.
+- **Desain Calibre** (31 Des 2026, menggantikan Midnight atas permintaan pengguna: referensi lebih banyak, sebagus mungkin, "jangan terlihat plain, unik tapi ga norak"). Gagasannya datang dari nama app: *Wyrm* + *watch*. Notch yang terbuka adalah **dial jam yang dipotong dari kulit naga, dengan kamera sebagai porosnya**. Referensi dan yang diambil:
+    - Guilloché sisik yang memancar: [Schwarz Etienne Roma Synergy × Kari Voutilainen](https://escapementmagazine.com/articles/schwarz-etienne-roma-synergy-by-kari-voutilainen-part-two/), [Zenith Calibre 135](https://www.fratellowatches.com/zenith-calibre-135-observatoire-limited-edition/), [Atelier Wen Perception](https://mvswatches.com/atelier-wen-guilloche-master-cheng/).
+    - Biru yang terbakar ke hitam di tepi (fumé): [H. Moser & Cie. Funky Blue](https://monochrome-watches.com/h-moser-cie-endeavour-centre-seconds-concept-funky-blue/). Tekstur yang hanya muncul kalau kena cahaya: [Grand Seiko SLGW007](https://timeandtidewatches.com/grand-seiko-slgw007-watch-review/).
+    - Sisik naga sebagai motif mewah, bukan gambar naga: [Fauré Le Page "Écailles"](https://faurelepage.com/pages/savoir-faire).
+    - Instrumen sebagai kerajinan jam: [Bugatti Tourbillon](https://newsroom.bugatti.com/press-releases/haute-horlogerie-to-the-bugatti-tourbillon). Permukaan yang menangkap cahaya mengikuti gerak pengguna: [kartu Apple Cash](https://www.cultofmac.com/news/apple-pay-cash-shows-apple-hasnt-lost-attention-detail). Utilitas kecil yang berani berkarakter: [(Not Boring)](https://developer.apple.com/news/?id=9ab1g4r3) dan [Apple Design Awards 2026](https://www.apple.com/newsroom/2026/06/apple-reveals-winners-of-the-2026-apple-design-awards/).
+    - Pembanding yang sengaja tidak ditiru, kotak hitam polos: [Vibe Island](https://vibeisland.app/), [NotchNook](https://www.macstories.net/reviews/notchnook-and-mediamate-two-apps-to-add-a-dynamic-island-to-the-mac/).
+- **Penjaga supaya tidak norak**: satu motif, satu sumber cahaya, satu aksen. Sisik hanya ada di kulit (tidak di tombol, dial, atau daftar). Saat diam ia gelap; terangnya sesaat dan selalu ada sebabnya. Teks di atas kulit diberi halo hitam (`onHide()`), dan semua angka utama duduk di sumur gelap.
+- **Tema** (`Views/Theme.swift`, `Views/Design.swift`): bg `#000`; sumur dial dan daftar `#02040A` → `#070D1C` dengan tepi bawah yang menangkap cahaya; teks `#F1F5FD`, sekunder `#9AA7C2`, redup `#6C789A`; es `#DCE8FF` untuk jarum dan tab aktif; biru lembut `#9EC0FF` untuk garis dan ikon. Aksen biru elektrik `#4F8CFF` untuk yang sedang berjalan. Aksi utama tiap halaman (play, Start, Jump) berupa es yang dipoles, putih → `#B9D1FF`, dengan teks navy. Satu warna hangat, coral `#FF7A66`, hanya untuk usage ≥ 90 % (≥ 80 % di notch live) dan limit yang akan habis. Jendela Settings memakai biru yang sama dalam isi solid (`SettingsPalette`).
+- Radius: sumur 16, tombol 11, preset 12, tab 9; dial, cover, dan tombol musik bulat; kontrol yang radiusnya setengah tinggi digambar sebagai kapsul biasa.
+- **Tipografi**: hanya 5 ukuran (11 label, 13 isi, 16 judul, 28 dan 38 angka utama), regular dan semibold, `monospacedDigit` untuk angka, satu elemen utama (terbesar) per blok. Angka utama memakai SF Expanded (lebar seperti angka dial), sisanya SF. (Settings memakai ukuran sistemnya sendiri.)
 - **Grid 4 pt** untuk semua padding, gap, dan ukuran di notch dan popover.
-- **Tanpa "AI slop"**: gradasi hanya halus dan hanya di tile, tombol utama, dan bar; cahaya hanya untuk yang sedang berjalan; tidak ada emoji, ikon berwarna, ungu, glass tebal, shadow tebal, teks dekoratif atau tagline di UI, maupun elemen pengisi. Setiap animasi harus punya alasan. (Aturan ini dilonggarkan 24 Des 2026 untuk desain Midnight; versi lamanya melarang gradient dan glow sama sekali.) Hasil kritik lama ada di `docs/DESIGN-REVIEW.md`.
-- **Ikon app**: notch hitam dengan titik biru di atas ubin navy (digambar oleh binary lewat `--render-icon`).
+- **Tanpa "AI slop"**: gradasi hanya di kulit, sumur, dan tombol utama; cahaya hanya untuk yang sedang berjalan, yang dipilih, dan pointer; tidak ada emoji, ikon berwarna, ungu, glass tebal, teks dekoratif atau tagline di UI, maupun elemen pengisi. Setiap animasi harus punya alasan. Hasil kritik ada di `docs/DESIGN-REVIEW.md`.
+- **Ikon app**: mata naga yang juga jam. Pupil celahnya berdiri di jam 12 di dalam skala 60 menit, dikelilingi kulit yang sama (32 sisik per putaran, supaya terbaca di 64 px). Digambar oleh binary lewat `--render-icon`.
 
 ## Notch virtual di monitor eksternal
 
@@ -270,6 +276,11 @@ Prinsipnya: membuka pelan dan sedikit memantul, menutup cepat dan tenang, dan ti
 | `slide` | spring(response 0.4, damping 0.86) | Panel daftar lagu di popover menu bar |
 | `resize` | spring(response 0.45, damping 0.8) | Tinggi notch mengikuti isi tab, kapsul tab meluncur |
 | `page` | easeOut 0.22 detik | Isi tab berganti (fade + geser 5 pt) |
+| `sweep` | smooth 0.75 detik, delay 0.06 | Jarum dial menyapu dari nol saat halaman muncul |
+| `wave` | easeOut 1.15 detik | Gelombang cahaya di kulit: notch terbuka, sesi selesai |
+| `breath` + `breathRest` | easeOut 2.8 detik + jeda 1.4 | Napas kulit selama Claude bekerja |
+| `lamp` | easeOut 0.3 detik | Cahaya pointer menyala dan padam |
+| `click` | spring(durasi 0.42, bounce 0.24) | Kulit berputar satu sisik per tab |
 
 **Koreografi per transisi**
 
@@ -287,11 +298,11 @@ Prinsipnya: membuka pelan dan sedikit memantul, menutup cepat dan tenang, dan ti
 
 1. Window tidak pernah di-resize. Yang dianimasikan hanya `NotchShape` di dalam window berukuran tetap (sudah begitu sekarang, pertahankan).
 2. Animasi berulang (visualizer, bara berkedip, naga) hanya berjalan saat terlihat. Saat notch closed atau layar sleep, semuanya berhenti total lewat `environment(\.animationsPaused)`. Panel expanded hanya dibangun saat notch terbuka.
-3. Animasi berulang (visualizer, titik kerja, Ember Edge, wyrm) memakai Core Animation, jadi app tidak menggambar ulang per frame. Maksimal 30 fps untuk dekorasi.
+3. Animasi berulang (visualizer, titik kerja, Ember Edge, wyrm, napas kulit) memakai Core Animation, jadi app tidak menggambar ulang per frame. Maksimal 30 fps untuk dekorasi.
 4. Timer Pomodoro memperbarui angka dengan `TimelineView(.periodic(by: 1))`, sekali per detik.
-5. Tidak ada blur, shadow, atau gradient yang ikut dianimasikan. Gradient silver hanya untuk elemen statis.
+5. Tidak ada blur, shadow, atau gradient yang ikut dianimasikan. Satu pengecualian: topeng cahaya di `HideView`, yang hanya diskalakan, digeser, dan dipudarkan oleh Core Animation di atas gambar yang sudah jadi.
 6. Visualizer musik adalah animasi dekoratif, bukan analisis audio asli. Itu sengaja, karena membaca audio sistem butuh izin rekam layar dan berat.
-7. Pointer tracking 30 Hz hanya saat expanded (sudah begitu sekarang). Saat closed cukup event monitor.
+7. Pointer tracking 30 Hz hanya saat expanded, dan dari situ juga cahaya pointer di kulit. Saat closed cukup event monitor.
 8. Ikuti Reduce Motion: spring diganti fade 0,2 detik, dan animasi berulang dimatikan. Fungsi: menghormati pengaturan aksesibilitas sistem.
 
 **Anggaran performa (diukur di M2, Activity Monitor dan Instruments)**
@@ -325,10 +336,11 @@ Sources/Wyrmwatch/
   Core/           NotchModule (protokol), ModuleRegistry, PriorityResolver, PopQueue
   Modules/
     Claude/       semua file Claude yang sekarang + ClaudeModule
-    Pomodoro/     PomodoroTimer, PomodoroModule, FocusPage, EmberViews (EmberFuse, EmberDots)
+    Pomodoro/     PomodoroTimer, PomodoroModule, FocusPage, EmberViews (PomodoroDigits, EmberDots)
     Music/        MusicBridge (AppleScript), NowPlayingAdapter (mediaremote-adapter), MusicModule, MusicPage, PlaylistPanel, ArtworkCache
     Info/         CalendarSource, InfoModule
-  Views/          Theme (Palette, Motion), WyrmSlot, DragonSpriteView, CoreAnimationViews (Ember Edge), komponen bersama
+  Views/          Theme (Palette, Motion), HideView (kulit naga), Dial, Design (sumur, tombol), WyrmSlot, DragonSpriteView, CoreAnimationViews (Ember Edge), komponen bersama
+Sources/Guilloche/  HideTexture: pola sisik yang dihitung per piksel. Target sendiri supaya tetap dioptimasi di build debug
 Resources/
   Dragon/         sprite sheet naga + dragon.json
 Vendor/
@@ -390,7 +402,7 @@ Semua pengembangan dilakukan di branch terpisah, di-commit otomatis per langkah,
 **Kriteria penerimaan**
 
 - [ ] Semua fitur Claude yang sekarang tetap berfungsi setelah refactor
-- [ ] `--selftest` diperluas: setiap state setiap modul, di notch asli dan notch virtual
+- [ ] `--selftest` diperluas: setiap state setiap modul, di notch asli dan notch virtual (`scripts/selftest.sh` menjalankan semua bagiannya bersamaan)
 - [ ] Panel expanded selebar 600 pt di semua tab, tingginya mengikuti isi tab, window tidak pernah di-resize (dicek di self-test)
 - [ ] Tidak ada view yang overlap di setiap tab, di notch asli dan virtual (self-test membandingkan frame)
 - [ ] Mode Atur dan Jalan di halaman Fokus: +5 mnt menambah 5 menit, Stop kembali ke Atur, jumlah sesi menentukan kapan istirahat panjang
@@ -413,6 +425,10 @@ Semua pengembangan dilakukan di branch terpisah, di-commit otomatis per langkah,
 
 **Pertanyaan terbuka**
 
+- Orca juga punya notch dengan usage Claude, jadi fiturnya dobel. Pilihannya: matikan modul Claude di Settings, buat Wyrmwatch diam saat Orca berjalan, atau hapus modulnya.
+    - **Belum diputuskan** pengguna; tidak ada yang diubah.
+- Tombol cepat di Home dan popover: preset tetap (25/5, 50/10) atau durasi yang dipasang?
+    - Keputusan (31 Des 2026): tombol utama memulai durasi yang sedang dipasang, yaitu yang tampil di dial; tombol kedua satu preset umum yang lain.
 - Apakah sinkron Pomodoro dengan Apple Music aktif secara default?
     - Keputusan sementara: **nonaktif** secara default, bisa diaktifkan di Settings → Pomodoro.
 - Shortcut global untuk Pomodoro: perlu di versi pertama atau nanti?

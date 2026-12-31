@@ -1,11 +1,12 @@
 import SwiftUI
 
-// The Midnight design: tiles of deep navy glass on pure black, lit from above by a 1 pt rim; filled controls that
-// brighten when they are on; numbers and titles in SF Rounded; one electric blue for what is running. After
-// Apple's Dynamic Island and Live Activities, and the dark surfaces of Raycast and Linear.
+// The Calibre design: the open notch is the dial of a watch cut from dragon hide (`HideView`), with the camera at
+// its centre. What it measures sits in sub-dials sunk into the hide (`Dial`), lists sit in recesses, and the light
+// comes from the pointer. After the scale guilloché of Voutilainen's dials, fumé dials that burn to black at the edge,
+// and chronographs.
 
-/// The outline of every control and of the few filled plates left (pops, covers): a continuous rounded
-/// rectangle, or a plain capsule once the radius reaches half the height.
+/// The outline of every control and block: a continuous rounded rectangle, or a plain capsule once the radius reaches
+/// half the height.
 struct Plate: InsettableShape {
     var radius: CGFloat
     var inset: CGFloat = 0
@@ -20,51 +21,60 @@ struct Plate: InsettableShape {
     func inset(by amount: CGFloat) -> Plate { Plate(radius: radius, inset: inset + amount) }
 }
 
-/// A tile: navy glass with a rim lit from above. The rim of an `active` tile (Claude working, a timer running) turns
-/// blue and a soft blue light falls from its top edge.
-struct CardSurface: ViewModifier {
-    var padding: CGFloat = 12
-    var active = false
-    /// Stretch to the height on offer (tiles side by side); off for blocks that size themselves.
-    var fillHeight = true
-
-    func body(content: Content) -> some View {
-        content.padding(.horizontal, padding).padding(.vertical, padding - 2)
-            .frame(maxWidth: .infinity, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
-            .background(TileBackground(active: active))
-    }
-}
-
-/// The glass of a tile, on its own (for the few places that lay out their own content).
-struct TileBackground: View {
+/// A block sunk into the hide: near-black, its lower edge catching the light. The edge turns blue while `active`
+/// (Claude working, a timer running).
+struct Recess: View {
     var active = false
     var radius: CGFloat = Radius.card
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape.fill(LinearGradient(colors: [Palette.surfaceTop, Palette.surfaceBottom], startPoint: .top, endPoint: .bottom))
+        let shape = Radius.shape(radius)
+        shape.fill(LinearGradient(colors: [Palette.wellTop, Palette.wellBottom], startPoint: .top, endPoint: .bottom).opacity(0.9))
+            .overlay(shape.strokeBorder(Palette.wellRim.opacity(0.75), lineWidth: 1))
             .overlay {
                 if active {
-                    shape.fill(RadialGradient(colors: [Palette.accent.opacity(0.22), .clear], center: .top,
-                                              startRadius: 0, endRadius: 150))
+                    shape.strokeBorder(LinearGradient(colors: [Palette.accent.opacity(0.1), Palette.accent.opacity(0.8)],
+                                                      startPoint: .top, endPoint: .bottom), lineWidth: 1)
                 }
             }
-            .overlay(shape.strokeBorder(LinearGradient(
-                colors: active ? [Palette.accent.opacity(0.7), Palette.accent.opacity(0.12)] : [Palette.rimTop, Palette.rimBottom],
-                startPoint: .top, endPoint: .bottom), lineWidth: 1))
             .animation(Motion.smooth, value: active)
     }
 }
 
-/// What sits behind a button, tab, preset or field: a faint fill that brightens when `on` (selected, hovered, or
-/// a block's main action), with a hairline rim.
+/// A recess with its content inside: 12 pt at the sides, 10 above and below.
+struct CardSurface: ViewModifier {
+    var active = false
+    /// Stretch to the height on offer (blocks side by side).
+    var fillHeight = false
+
+    func body(content: Content) -> some View {
+        content.padding(.horizontal, 12).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
+            .background(Recess(active: active))
+    }
+}
+
+/// What sits behind a button, preset or field: dark, with a fine rim; it lights up when `on` (selected or hovered).
 struct ControlPlate: View {
     var radius: CGFloat = Radius.button
     var on = false
 
     var body: some View {
         let shape = Radius.shape(radius)
-        shape.fill(on ? Palette.buttonHi : Palette.button)
-            .overlay(shape.strokeBorder(Color(hex: 0xA9C1FF).opacity(on ? 0.14 : 0.05), lineWidth: 1))
+        shape.fill(Color.black.opacity(0.5))
+            .overlay(shape.fill(on ? Palette.buttonHi : Palette.button))
+            .overlay(shape.strokeBorder(Palette.silver.opacity(on ? 0.36 : 0.16), lineWidth: 1))
+    }
+}
+
+/// The fill of a page's main action: polished ice, with a blue glow under it.
+struct PolishedPlate: View {
+    var radius: CGFloat = Radius.button
+    var hovering = false
+
+    var body: some View {
+        Radius.shape(radius)
+            .fill(Palette.polished)
+            .shadow(color: Palette.accent.opacity(hovering ? 0.9 : 0.6), radius: hovering ? 9 : 6)
     }
 }

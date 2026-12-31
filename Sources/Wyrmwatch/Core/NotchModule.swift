@@ -12,7 +12,7 @@ protocol NotchModule: ObservableObject {
     func liveLeading() -> AnyView
     /// Right of the camera: a number or indicator.
     func liveTrailing() -> AnyView
-    /// Drawn along the bottom edge of the live notch, across its whole width (the Pomodoro fuse).
+    /// Drawn along the bottom edge of the live notch, across its whole width.
     func liveAccent() -> AnyView?
     /// Card shown in the expanded notch, if the module has one.
     func expandedCard() -> AnyView?

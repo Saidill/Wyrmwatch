@@ -21,8 +21,13 @@ final class RecentSessionStore: ObservableObject {
     @Published private(set) var loaded = false
 
     private let engine = Engine()
+    private let live: Bool
+
+    /// Not `live` (the self-test and the measurements): made-up sessions instead of this Mac's history.
+    init(live: Bool = true) { self.live = live }
 
     func load(excluding liveIds: Set<String>) {
+        guard live else { return makeUpForTesting() }
         engine.scan { [weak self] found in
             Task { @MainActor in
                 guard let self else { return }
@@ -31,6 +36,16 @@ final class RecentSessionStore: ObservableObject {
                 self.loaded = true
             }
         }
+    }
+
+    private func makeUpForTesting() {
+        items = [("Rewrite the introduction", "Projects/thesis", 1.0), ("Fix the export button", "Projects/webshop", 5),
+                 ("Plan the reading group", "Documents/notes", 26), ("Plot the survey results", "Projects/thesis", 50),
+                 ("Tidy up the README", "Projects/wyrmwatch", 76)].enumerated().map { i, made in
+            RecentSession(id: "made-up-\(i)", title: made.0, cwd: NSHomeDirectory() + "/" + made.1,
+                          lastActive: Date().addingTimeInterval(-made.2 * 3600))
+        }
+        loaded = true
     }
 
     final class Engine: @unchecked Sendable {

@@ -146,3 +146,15 @@ Urutan di gambar: idle, working, alert, done (api biru), flourish, sleep.
 - **Perut, tanduk, cakar**: dari warna tulang jadi biru es. **Mata**: dari amber jadi biru menyala (`#78D2FF`).
 - **Api**: "Lots of game effects" yang sama, hue-nya diputar ke ±210° (biru aksen); intinya tetap putih.
 - Pemetaan state, flourish, dan ukuran sheet sama dengan putaran kedua. Total ±1,1 MB.
+
+## Putaran kelima: cahaya bulan (31 Desember 2026)
+
+Naganya tetap sama, tapi di hitam pekat pada 22 pt ia masih terbaca sebagai gumpalan gelap. Untuk desain Calibre, `make-dragon-atlas.py` menambah satu langkah terakhir (`moonlit`):
+
+![State pada 96, 48 dan 24 px](mascot/moonlit-states.png)
+
+Urutan di gambar: idle, working, alert, done (api biru), flourish, sleep.
+
+- **Lebih terang** (kecerahan ^ 0,60 × 1,10). Hanya kecerahannya yang diangkat; mengangkat tiap kanal warna membuat birunya jadi abu-abu.
+- **Tepi atas pucat** (2 px, 50 %) di setiap bagian yang tidak punya apa-apa tepat di atasnya, seperti cahaya bulan di punggungnya. Siluet leher, duri, dan sayap jadi terpisah dari latar.
+- Bentuk, animasi, dan pemetaan state tidak berubah. Total ±1,1 MB.

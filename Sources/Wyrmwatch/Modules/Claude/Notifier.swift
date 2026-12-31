@@ -14,8 +14,9 @@ final class Notifier {
 
     static var allSounds: [String] { [chime] + systemSounds }
 
-    /// UNUserNotificationCenter crashes when the binary isn't inside an .app bundle (e.g. `swift run`).
-    private var canNotify: Bool { Bundle.main.bundleIdentifier != nil }
+    /// UNUserNotificationCenter crashes when the binary isn't inside an .app bundle (e.g. `swift run`). While testing
+    /// itself the app doesn't notify either: a copy under another name would ask for permission.
+    private var canNotify: Bool { Bundle.main.bundleIdentifier != nil && !AppModels.testing }
 
     private lazy var chimePlayer: AVAudioPlayer? = try? AVAudioPlayer(data: Self.makeChimeWAV())
     private lazy var alarmPlayer: AVAudioPlayer? = try? AVAudioPlayer(data: Self.makeAlarmWAV())

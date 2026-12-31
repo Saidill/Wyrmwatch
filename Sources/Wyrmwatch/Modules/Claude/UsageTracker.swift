@@ -51,7 +51,15 @@ final class UsageTracker: ObservableObject {
     private let engine = Engine()
     private var timer: Timer?
 
-    init() {
+    private let live: Bool
+
+    /// Not `live`: a made-up day, and no transcript is read (the self-test).
+    init(live: Bool = true) {
+        self.live = live
+        guard live else {
+            makeUpForTesting()
+            return
+        }
         refresh()
         // Token counts are only shown when the notch or popover is open, and both refresh on opening,
         // so a slow background timer is enough (it was 15 s, which kept the CPU busy during long sessions).
@@ -60,7 +68,26 @@ final class UsageTracker: ObservableObject {
         }
     }
 
+    private func makeUpForTesting() {
+        func summary(_ n: Int) -> UsageSummary {
+            var s = UsageSummary()
+            (s.input, s.output, s.cacheWrite, s.cacheRead, s.messages) = (n * 12, n * 90, n * 700, n * 9_200, n / 4)
+            return s
+        }
+        today = summary(1_400)
+        lastSevenDays = summary(9_800)
+        todayByModel = [ModelUsage(model: "claude-opus-5-6", summary: summary(1_100)), ModelUsage(model: "claude-haiku-5-5", summary: summary(300))]
+        weekByModel = todayByModel
+        // Nothing yet in the hours to come.
+        let hour = Calendar.current.component(.hour, from: Date())
+        todayByHour = [3, 1, 0, 0, 0, 0, 2, 5, 9, 14, 11, 6, 3, 12, 18, 16, 9, 5, 7, 4, 8, 6, 5, 2].enumerated()
+            .map { $0 <= hour ? $1 * 90_000 : 0 }
+        weekByDay = [4, 9, 7, 12, 3, 8, 11].map { $0 * 1_200_000 }
+        lastUpdated = Date()
+    }
+
     func refresh() {
+        guard live else { return }
         engine.scan { [weak self] result in
             Task { @MainActor in
                 guard let self else { return }

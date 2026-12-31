@@ -57,7 +57,7 @@ struct CoverArt: View {
     var radius: CGFloat
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let shape = Radius.shape(radius)
         ZStack {
             if let image {
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
@@ -82,7 +82,7 @@ private struct MusicLiveCover: View {
     @Environment(\.coverSpace) private var coverSpace
 
     var body: some View {
-        CoverArt(image: bridge.artwork, id: bridge.track?.id ?? "", size: 18, radius: 5)
+        CoverArt(image: bridge.artwork, id: bridge.track?.id ?? "", size: 18, radius: 9)
             .modifier(MatchedCover(space: coverSpace))
     }
 }
@@ -108,7 +108,7 @@ private struct SongPop: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            CoverArt(image: bridge.artwork, id: bridge.track?.id ?? "", size: 44, radius: 9)
+            CoverArt(image: bridge.artwork, id: bridge.track?.id ?? "", size: 44, radius: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(bridge.track?.title ?? "")
                     .font(.app(13, .semibold))
@@ -116,9 +116,10 @@ private struct SongPop: View {
                     .lineLimit(1)
                 Text(bridge.track?.artist ?? "")
                     .font(.app(11))
-                    .foregroundStyle(Palette.text3)
+                    .foregroundStyle(Palette.text2)
                     .lineLimit(1)
             }
+            .onHide()
             Spacer(minLength: 6)
             MusicVisualizer(playing: bridge.isPlaying)
         }
@@ -252,8 +253,7 @@ struct Scrubber: View {
             let now = dragging ?? bridge.currentPosition(at: context.date)
             VStack(spacing: 4) {
                 GeometryReader { geo in
-                    // A scale bar, like every other progress bar.
-                    ThinBar(fraction: min(now / duration, 1), color: Palette.text)
+                    ThinBar(fraction: min(now / duration, 1))
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0)

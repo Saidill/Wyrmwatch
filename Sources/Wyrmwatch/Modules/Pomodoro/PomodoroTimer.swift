@@ -106,6 +106,12 @@ final class PomodoroTimer: ObservableObject {
     /// Running or paused: the Pomodoro owns the live notch.
     var isActive: Bool { isRunning || isPaused }
 
+    /// The two buttons beside a stopped clock: the lengths set now (what the clock shows), and the usual ones that aren't.
+    var quickStarts: (now: Preset, other: Preset) {
+        let now = Preset(focus: focusMinutes, shortBreak: shortBreakMinutes)
+        return (now, now == .classic ? .long : .classic)
+    }
+
     var preset: Preset? {
         [Preset.classic, .long].first { $0.focus == focusMinutes && $0.shortBreak == shortBreakMinutes }
     }

@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import Guilloche
 import SwiftUI
 
 /// What the notch is showing. Shared by every screen's panel; the SwiftUI view animates between the states.
@@ -117,6 +118,8 @@ final class NotchWindowController {
     private var pointerTimer: Timer?
     /// When the pointer left the open panel; it closes once it has been away long enough.
     private var leftAt: Date?
+    /// Where the pointer is while a notch is open (screen coordinates): the light on the hide follows it.
+    let pointer = PassthroughSubject<NSPoint, Never>()
     /// The screen the pointer is resting on the notch of, if any.
     private var hoveredDisplay: CGDirectDisplayID?
     private var hovering: Bool { hoveredDisplay != nil }
@@ -187,6 +190,8 @@ final class NotchWindowController {
         }
         updateFullscreen()
         updateWindows()
+        // Draw the hide now, so it is there the first time the notch opens.
+        if !panels.isEmpty { HideTexture.load { _ in } }
     }
 
     private func makePanel(display: CGDirectDisplayID, notch: CGSize, isVirtual: Bool) -> (panel: NotchPanel, screen: NotchScreen) {
@@ -299,6 +304,7 @@ final class NotchWindowController {
         // The self-test opens and closes the notch itself; a real pointer resting on it must not interfere.
         guard !SelfTest.isRequested else { return }
         let location = NSEvent.mouseLocation
+        if model.expanded { pointer.send(location) }
         let under = panels.first { activeRect($0.value.panel, $0.value.screen).contains(location) }?.key
         if let under {
             leftAt = nil
@@ -387,7 +393,7 @@ final class NotchWindowController {
     private func updateWindows() {
         for entry in panels.values {
             let state = model.state(on: entry.screen.display)
-            // A fullscreen app hides the virtual notch, unless the Pomodoro fuse is burning.
+            // A fullscreen app hides the virtual notch, unless a Pomodoro is running.
             let hidden = entry.screen.isVirtual && entry.screen.coveredByFullscreen && model.live?.id != "pomodoro"
             if hidden {
                 if entry.panel.isVisible { entry.panel.orderOut(nil) }
