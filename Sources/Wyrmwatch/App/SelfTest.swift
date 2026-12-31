@@ -186,6 +186,9 @@ enum SelfTest {
         let display = DisplayModeController.shared
         let notch = NotchWindowController.shared
         log("— Virtual notch")
+        // A made-up session at work all along, so nothing here depends on what Claude is really doing.
+        AppModels.sessions.injectForTesting([LiveSession(pid: 1, sessionId: nil, cwd: nil, name: "virtual", status: "busy", kind: nil,
+                                                         startedAt: nil, statusUpdatedAt: nil)])
         display.forceVirtualForTesting = true
         display.setting = .allScreens
         await wait(1.0)
@@ -207,10 +210,8 @@ enum SelfTest {
             snapshot(first.window, "7-virtual-closed")
             notch.model.registry.mutedForTesting = false
             await wait(0.6)
-            if notch.model.live != nil {
-                check(notch.model.state(on: first.screen.display) == .live, "virtual notch goes live with an active module")
-                snapshot(first.window, "7-virtual-live")
-            }
+            check(notch.model.state(on: first.screen.display) == .live, "virtual notch goes live with an active module")
+            snapshot(first.window, "7-virtual-live")
 
             notch.open(on: first.screen.display)
             await wait(0.9)
@@ -247,6 +248,7 @@ enum SelfTest {
         display.setting = .auto
         await wait(0.8)
         check(notch.screens.count == 1, "auto puts one notch on the menu bar screen")
+        AppModels.sessions.injectForTesting(nil)
     }
 
     /// Pomodoro: wins the live notch, pauses, pops when focus ends, and survives a restart.

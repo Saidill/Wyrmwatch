@@ -438,9 +438,12 @@ Hasil (sesi Claude ini aktif selama pengukuran): closed ±0,1–1%, live 0,9–1
 - `scripts/selftest.sh` menjalankan 8 bagian self-test bersamaan, masing-masing di salinan app dengan bundle ID dan pengaturan sendiri: ±30 detik, bukan ±3 menit, dan tidak menyentuh pengaturan asli. `--debug` memakai hasil `swift build` terakhir. Limit, usage, dan sesi lama memakai data buatan, jadi tidak ada izin yang diminta dan tidak ada judul sesi asli di gambar.
 - `scripts/measure-perf.sh` membagi pengukuran jadi 4 kelompok yang berjalan bersamaan: ±1 menit, bukan ±5 menit. Tiap salinan hanya menghitung CPU-nya sendiri. Jangan jalankan pekerjaan berat lain di sampingnya: kerja saat app mulai jadi molor ke dalam pengukuran (pernah terbaca 6,58% untuk notch tertutup).
 - `HideTexture` ada di target sendiri yang dioptimasi juga di build debug; tanpa itu tiap salinan butuh ±20 detik hanya untuk menggambar kulitnya.
+- Bagian notch virtual memakai sesi buatan. Dulu cek "virtual notch goes live" dilewati diam-diam kalau tidak ada sesi Claude yang sedang bekerja.
 - 243 cek, `ALL PASSED` di build release.
 
 **Performa (`scripts/measure-perf.sh`, 31 Des 2026)**: tertutup 0,46% CPU dan 67 MB (79 MB setelah sekali dibuka); live 0,4–0,7% dan 52–70 MB; terbuka 0,7–1,4% dan 79–101 MB; 3,5% selama pointer terus bergerak di atasnya. Semua di dalam anggaran PRD, tapi yang tertutup tipis (batasnya 0,5% dan 80 MB). Data usage-nya buatan, jadi membaca log usage asli belum termasuk.
+
+App yang terpasang, dengan data asli dan Claude sedang bekerja: 0,6% CPU saat mouse diam, 1,5–1,8% selama mouse digerakkan (event monitor), 88 MB. Menit pertama setelah start lebih berat: ±9 detik CPU, ±6 di antaranya untuk membaca log usage 8 hari terakhir di latar belakang. Itu sudah begitu sebelum desain ini.
 
 **Cek manual**
 - Gerakkan pointer di atas notch yang terbuka: sisik di sekitarnya menyala dari arah pointer.
