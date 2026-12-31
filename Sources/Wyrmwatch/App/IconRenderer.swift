@@ -31,7 +31,7 @@ private struct AppIcon: View {
                                     pixelsPerPoint: 4, scales: 32)[0]
         ZStack {
             shape.fill(.black)
-            Image(decorative: hide, scale: 4)
+            Image(decorative: HideTexture.image(hide), scale: 4)
                 // Burnt to black towards the corners, a little less at the top.
                 .overlay(RadialGradient(stops: [.init(color: .black.opacity(0.21), location: 0), .init(color: .black.opacity(0.42), location: 0.35),
                                                 .init(color: .black.opacity(0.94), location: 1)],

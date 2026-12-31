@@ -1,8 +1,11 @@
 import AppKit
+import CoreVideo
+import IOSurface
 
 /// Dragon hide, engraved like the guilloché of a watch dial: rows of keeled scales radiating from the camera, small
 /// next to it and larger further out. Worked out once in code (no image files) and kept as a handful of pictures
-/// that `HideView` lights with Core Animation.
+/// that `HideView` lights with Core Animation. They are IOSurfaces, which the window server shows from the very memory
+/// they were drawn in; of a CGImage it keeps a copy, and these are 15 MB together.
 ///
 /// The pattern lives in log-polar space, where rows that grow with the distance from the centre become a plain
 /// grid. It repeats every 360° / `scales`, so turning it by whole scales looks like not turning it at all.
@@ -14,14 +17,16 @@ public final class HideTexture: @unchecked Sendable {
     public static let pixelsPerPoint: CGFloat = 2
 
     /// The hide under a soft light from above its centre: the same all the way round.
-    public let rest: CGImage
+    public let rest: IOSurface
     /// Lit low from the centre outwards, see-through where it is dark: what a wave of light shows.
-    public let wave: CGImage
+    public let wave: IOSurface
     /// Lit from the right, from above and from below, see-through where it is dark. (From the left is `right` mirrored.)
-    public let right, above, below: CGImage
+    public let right, above, below: IOSurface
     /// Black, thicker towards the sides and the bottom: laid over `rest`.
-    public let shade: CGImage
-    @MainActor private var pool: CGImage?
+    public let shade: IOSurface
+    @MainActor private var pool: IOSurface?
+    /// `rest` for SwiftUI (the popover), made when it is first asked for.
+    @MainActor public private(set) lazy var restImage = Self.image(rest)
 
     /// The pictures, once they are ready. Asking for them the first time starts the work.
     @MainActor public private(set) static var shared: HideTexture?
@@ -62,10 +67,14 @@ public final class HideTexture: @unchecked Sendable {
 
     /// Draws the five pictures over `area` (points around the centre, y down; as wide to the left as to the right).
     /// Only the left half is worked out; the right mirrors it. The first one is the hide at rest.
-    public static func draw(area: CGRect, pixelsPerPoint: CGFloat, scales: Int = HideTexture.scales) -> [CGImage] {
+    public static func draw(area: CGRect, pixelsPerPoint: CGFloat, scales: Int = HideTexture.scales) -> [IOSurface] {
         let width = Int(area.width * pixelsPerPoint), height = Int(area.height * pixelsPerPoint)
-        // Drawn straight into the memory the pictures keep. (`rest` is opaque; the others are premultiplied.)
-        nonisolated(unsafe) let out = (0..<5).map { _ in Self.canvas(width: width, height: height) }
+        // (`rest` is opaque; the others are premultiplied.)
+        let pictures = (0..<5).map { _ in Self.surface(width: width, height: height) }
+        pictures.forEach { $0.lock(options: [], seed: nil) }
+        defer { pictures.forEach { $0.unlock(options: [], seed: nil) } }
+        nonisolated(unsafe) let out = pictures.map { $0.baseAddress.assumingMemoryBound(to: UInt8.self) }
+        let stride = pictures[0].bytesPerRow
         let half = width / 2
         let samples = 2
         let step = 1 / Float(pixelsPerPoint)
@@ -94,9 +103,9 @@ public final class HideTexture: @unchecked Sendable {
                 let count = Float(samples * samples)
                 let mirror = width - 1 - column
                 for (kind, sum) in [sums.0, sums.1, sums.2, sums.3, sums.4].enumerated() {
-                    put(sum / count, out[kind], (row * width + column) * 4)
+                    put(sum / count, out[kind], row * stride + column * 4)
                     // Mirrored, light from the right becomes light from the left: worked out below instead.
-                    if kind != 2 { put(sum / count, out[kind], (row * width + mirror) * 4) }
+                    if kind != 2 { put(sum / count, out[kind], row * stride + mirror * 4) }
                 }
             }
             // Light from the right, on the right half.
@@ -109,19 +118,20 @@ public final class HideTexture: @unchecked Sendable {
                         sum += colour(Self.scale(under: x, y, of: scales).lit(Self.fromRight, sharpness: 22) * 1.15, opaque: false)
                     }
                 }
-                put(sum / Float(samples * samples), out[2], (row * width + column) * 4)
+                put(sum / Float(samples * samples), out[2], row * stride + column * 4)
             }
         }
-        return out.map { image($0, width: width, height: height) }
+        return pictures
     }
 
     private static let fromRight = normalized(SIMD3(1, 0, 0.72))
     private static let fromAbove = normalized(SIMD3(0, -1, 0.72))
     private static let fromBelow = normalized(SIMD3(0, 1, 0.72))
 
+    /// Red, green, blue, alpha, into a picture that keeps them as blue, green, red, alpha.
     private static func put(_ c: SIMD4<Float>, _ out: UnsafeMutablePointer<UInt8>, _ i: Int) {
-        out[i] = UInt8(min(c.x, 255)); out[i + 1] = UInt8(min(c.y, 255))
-        out[i + 2] = UInt8(min(c.z, 255)); out[i + 3] = UInt8(min(c.w, 255))
+        out[i] = UInt8(min(c.z, 255)); out[i + 1] = UInt8(min(c.y, 255))
+        out[i + 2] = UInt8(min(c.x, 255)); out[i + 3] = UInt8(min(c.w, 255))
     }
 
     /// The scale under a point: which way its surface faces, how close its edge is, how much its neighbour shades it.
@@ -207,31 +217,36 @@ public final class HideTexture: @unchecked Sendable {
         return SIMD4(rgb, opaque ? 255 : min(255, rgb.max() * 1.12))
     }
 
-    /// Room for a picture of 4 bytes a pixel, all zero.
-    private static func canvas(width: Int, height: Int) -> UnsafeMutablePointer<UInt8> {
-        calloc(width * height, 4)!.bindMemory(to: UInt8.self, capacity: width * height * 4)
+    /// An empty picture: sRGB, 4 bytes a pixel.
+    private static func surface(width: Int, height: Int) -> IOSurface {
+        let picture = IOSurface(properties: [.width: width, .height: height, .bytesPerElement: 4,
+                                             .pixelFormat: kCVPixelFormatType_32BGRA])!
+        if let space = CGColorSpace(name: CGColorSpace.sRGB)?.copyPropertyList() {
+            picture.setAttachment(space, forKey: kIOSurfaceColorSpace as String)
+        }
+        return picture
     }
 
-    /// The picture on a canvas, which it takes over: no copy (a few megabytes each), freed with the picture.
-    private static func image(_ canvas: UnsafeMutablePointer<UInt8>, width: Int, height: Int) -> CGImage {
-        let provider = CGDataProvider(dataInfo: nil, data: canvas, size: width * height * 4) { _, data, _ in
-            free(UnsafeMutableRawPointer(mutating: data))
-        }!
-        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                       space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                       provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
+    /// A picture as an image, for SwiftUI and the icon. This one is a copy.
+    public static func image(_ picture: IOSurface) -> CGImage {
+        picture.lock(options: .readOnly, seed: nil)
+        defer { picture.unlock(options: .readOnly, seed: nil) }
+        let data = CFDataCreate(nil, picture.baseAddress.assumingMemoryBound(to: UInt8.self), picture.bytesPerRow * picture.height)!
+        return CGImage(width: picture.width, height: picture.height, bitsPerComponent: 8, bitsPerPixel: 32,
+                       bytesPerRow: picture.bytesPerRow, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                       bitmapInfo: [.byteOrder32Little, CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)],
+                       provider: CGDataProvider(data: data)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
     }
 
     // MARK: Masks
 
     /// The black that burns the hide down towards the sides and the bottom (the fumé of a dial), over all of `area`.
-    private static func drawShade() -> CGImage {
+    private static func drawShade() -> IOSurface {
         func step(_ from: CGFloat, _ to: CGFloat, _ v: CGFloat) -> CGFloat {
             let t = min(max((v - from) / (to - from), 0), 1)
             return t * t * (3 - 2 * t)
         }
-        return alphaImage(width: Int(area.width), height: Int(area.height)) { px, py in
+        return mask(width: Int(area.width), height: Int(area.height)) { px, py in
             let x = CGFloat(px) + 0.5 + area.minX, y = CGFloat(py) + 0.5 + area.minY
             return 1 - (1 - step(150, 322, abs(x)) * 0.92) * (1 - step(112, 206, y) * 0.8)
         }
@@ -239,9 +254,9 @@ public final class HideTexture: @unchecked Sendable {
 
     /// Where light coming from the right falls around the pointer: the left side of its pool, softly. Turned for the
     /// other directions; the four add up to one round pool.
-    @MainActor public func pool(radius: CGFloat) -> CGImage {
+    @MainActor public func pool(radius: CGFloat) -> IOSurface {
         if let pool, pool.width == Int(radius * 2) { return pool }
-        let drawn = Self.alphaImage(width: Int(radius * 2), height: Int(radius * 2)) { px, py in
+        let drawn = Self.mask(width: Int(radius * 2), height: Int(radius * 2)) { px, py in
             let x = CGFloat(px) + 0.5 - radius, y = CGFloat(py) + 0.5 - radius
             let d = max(hypot(x, y), 0.001)
             let near = max(0, 1 - d / radius)
@@ -254,11 +269,15 @@ public final class HideTexture: @unchecked Sendable {
         return drawn
     }
 
-    private static func alphaImage(width: Int, height: Int, _ alpha: (Int, Int) -> CGFloat) -> CGImage {
-        let pixels = canvas(width: width, height: height)
+    /// Black, as thick as `alpha` says at each pixel.
+    private static func mask(width: Int, height: Int, _ alpha: (Int, Int) -> CGFloat) -> IOSurface {
+        let picture = surface(width: width, height: height)
+        picture.lock(options: [], seed: nil)
+        defer { picture.unlock(options: [], seed: nil) }
+        let pixels = picture.baseAddress.assumingMemoryBound(to: UInt8.self)
         for y in 0..<height {
-            for x in 0..<width { pixels[(y * width + x) * 4 + 3] = UInt8(max(0, min(1, alpha(x, y))) * 255) }
+            for x in 0..<width { pixels[y * picture.bytesPerRow + x * 4 + 3] = UInt8(max(0, min(1, alpha(x, y))) * 255) }
         }
-        return image(pixels, width: width, height: height)
+        return picture
     }
 }
