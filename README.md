@@ -76,7 +76,7 @@ To check that everything still works after a change, run the self-test. It switc
 ./scripts/build-app.sh && ./scripts/selftest.sh --out /tmp/wyrmwatch-test
 ```
 
-`./scripts/measure-perf.sh` measures CPU and memory in every state of the notch the same way, in about a minute.
+`./scripts/measure-perf.sh` measures CPU and memory in every state of the notch the same way, in about a minute. Leave the mouse alone meanwhile: moving it costs the app some CPU (the results note how much it moved).
 
 ## How it works
 

@@ -440,10 +440,11 @@ Hasil (sesi Claude ini aktif selama pengukuran): closed ±0,1–1%, live 0,9–1
 - `HideTexture` ada di target sendiri yang dioptimasi juga di build debug; tanpa itu tiap salinan butuh ±20 detik hanya untuk menggambar kulitnya.
 - Bagian notch virtual memakai sesi buatan. Dulu cek "virtual notch goes live" dilewati diam-diam kalau tidak ada sesi Claude yang sedang bekerja.
 - 243 cek, `ALL PASSED` di build release.
+- Gambar kulitnya berupa `IOSurface` (15 MB), bukan `CGImage`: Core Animation menyimpan salinan `CGImage` sendiri, 16 MB lagi. Itu baru ketahuan di app yang terpasang (100 MB), tidak di salinan uji.
 
-**Performa (`scripts/measure-perf.sh`, 31 Des 2026)**: tertutup 0,46% CPU dan 67 MB (79 MB setelah sekali dibuka); live 0,4–0,7% dan 52–70 MB; terbuka 0,7–1,4% dan 79–101 MB; 3,5% selama pointer terus bergerak di atasnya. Semua di dalam anggaran PRD, tapi yang tertutup tipis (batasnya 0,5% dan 80 MB). Data usage-nya buatan, jadi membaca log usage asli belum termasuk.
+**Performa (`scripts/measure-perf.sh`, 31 Des 2026)**, mouse diam: tertutup 0,4–0,5% CPU dan 53–70 MB; live 0,4–0,7% dan 46–74 MB; terbuka 0,7–1,4% dan 60–93 MB; 2,5–3,8% selama pointer terus bergerak di atasnya. Semua di dalam anggaran PRD. Mouse yang sedang dipakai di tempat lain menambah ±1% di semua kondisi (event monitor), jadi hasilnya mencatat berapa kali mouse bergerak. Data usage-nya buatan.
 
-App yang terpasang, dengan data asli dan Claude sedang bekerja: 0,6% CPU saat mouse diam, 1,5–1,8% selama mouse digerakkan (event monitor), 88 MB. Menit pertama setelah start lebih berat: ±9 detik CPU, ±6 di antaranya untuk membaca log usage 8 hari terakhir di latar belakang. Itu sudah begitu sebelum desain ini.
+App yang terpasang, dengan data asli dan Claude sedang bekerja: 0,5–0,9% CPU saat mouse diam, 1,5–1,8% selama mouse digerakkan, 59 MB semenit setelah start. Menit pertama lebih berat: ±9 detik CPU, ±6 di antaranya untuk membaca log usage 8 hari terakhir di latar belakang. Itu sudah begitu sebelum desain ini.
 
 **Cek manual**
 - Gerakkan pointer di atas notch yang terbuka: sisik di sekitarnya menyala dari arah pointer.

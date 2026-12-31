@@ -438,7 +438,7 @@ private struct HideBackdrop: View {
     var body: some View {
         ZStack(alignment: .top) {
             if let texture {
-                Image(decorative: texture.rest, scale: HideTexture.pixelsPerPoint)
+                Image(decorative: texture.restImage, scale: HideTexture.pixelsPerPoint)
                     // The middle of the pattern, where the scales run together, stays out of sight.
                     .offset(y: HideTexture.area.minY - 20)
                     .mask(LinearGradient(colors: [.black.opacity(0.7), .clear], startPoint: .top, endPoint: .bottom))
