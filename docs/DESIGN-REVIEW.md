@@ -91,15 +91,59 @@ Left as they are, with the reason:
 
 Performance with the new design (`--perf`, display awake): closed 0.23%, live 0.26–0.78%, expanded 0.67–1.53%, 34–42 MB. All inside the targets (0.5 / 2 / 5%).
 
+## Round 5: the Calibre design (31 December 2026)
+
+The request: more references, as good as it can get, "not plain, unique, but not tacky". Midnight's navy tiles were neat, and could have been any dark dashboard. The way out was the app's own name: *wyrm* and *watch*. The open notch became a watch dial cut from dragon hide, with the camera at its centre.
+
+What it learned from, and what was taken:
+
+| Reference | Taken |
+|-----------|-------|
+| [Schwarz Etienne Roma Synergy by Kari Voutilainen](https://escapementmagazine.com/articles/schwarz-etienne-roma-synergy-by-kari-voutilainen-part-two/), [Zenith Calibre 135](https://www.fratellowatches.com/zenith-calibre-135-observatoire-limited-edition/), [Atelier Wen Perception](https://mvswatches.com/atelier-wen-guilloche-master-cheng/) | Scales as guilloché: rows radiating from a centre, each one a facet that catches the light. |
+| [H. Moser & Cie. Funky Blue](https://monochrome-watches.com/h-moser-cie-endeavour-centre-seconds-concept-funky-blue/) | Fumé: blue in the middle, burnt to black at the edge, so the panel still melts into the notch. |
+| [Grand Seiko SLGW007](https://timeandtidewatches.com/grand-seiko-slgw007-watch-review/) | A texture that stays quiet until light crosses it. |
+| [Fauré Le Page "Écailles"](https://faurelepage.com/pages/savoir-faire) | Dragon scales as a house pattern, without drawing a dragon. |
+| [Bugatti Tourbillon](https://newsroom.bugatti.com/press-releases/haute-horlogerie-to-the-bugatti-tourbillon) | Instruments treated as watchmaking: ticks, hands, sunken dials. |
+| [Apple Cash card](https://www.cultofmac.com/news/apple-pay-cash-shows-apple-hasnt-lost-attention-detail) | A surface that answers your movement. Here the pointer is the lamp. |
+| [(Not Boring)](https://developer.apple.com/news/?id=9ab1g4r3), [Apple Design Awards 2026](https://www.apple.com/newsroom/2026/06/apple-reveals-winners-of-the-2026-apple-design-awards/) | A small utility may have a strong character, as long as it still reads at a glance. |
+| [Vibe Island](https://vibeisland.app/), [NotchNook](https://www.macstories.net/reviews/notchnook-and-mediamate-two-apps-to-add-a-dynamic-island-to-the-mac/) | What to stay away from: a plain black box with widgets in it. |
+
+What keeps it from being tacky: **one** pattern (the hide, never on a button or a list), **one** light with a cause (the pointer, the notch opening, Claude working or finishing), **one** accent. At rest it is dark. Every main number sits in a black well, and text on the hide has a black halo.
+
+| # | Where | Problem | Rule | Fix |
+|---|-------|---------|------|-----|
+| 25 | Pops | The hide was as bright as in the open notch: "Break 5:00" and the dragon were lost in it. | Text first | Dimmed to 42% there. Only the wave that opens it runs at full strength, and the dragon stands on a dark patch. |
+| 26 | Live notch | The limit's dial drawn as twelve ticks looked like the system's loading spinner. | Correctness | A ring with a hand. |
+| 27 | Home, popover | "25/5" was lit while the clock showed 30:00. | Correctness | The lit button starts the length on the dial; the other one a usual length. |
+| 28 | Dragon | A dark smudge on black at 22 pt. Lifting each colour channel made it grey. | Legibility | Only its brightness is lifted, with a pale edge along its back. |
+| 29 | Pointer's light | Dimmed ice is grey: it dirtied the blue scales. | One accent | Its own ramp, blue until the very glint. |
+| 30 | Popover | A dark hole in the middle of the header, where the scales run together. | Finish | The centre of the pattern sits above the edge. |
+| 31 | "Break over" pop | "Ready to foc…", cut off by its two buttons. | Correctness | "Break over", and under it "Next: focus 2/4". |
+| 32 | Claude, Usage | "14.0M" broke over two lines, and its bars were grey. | Type scale | One line; blue bars, the current hour in ice. |
+| 33 | App icon | A dial sunk in scales read as a volume knob. | One idea | The dial is the dragon's eye: its slit pupil stands at twelve inside the minute track. |
+| 34 | Memory | 85 MB closed, over the 80 MB budget: the hide was drawn into arrays and then copied. | Budget | Drawn straight into the pictures' own memory. |
+
+Left as they are, with the reason:
+
+- **Long names are cut** in the narrow columns and inside the timer's dial ("Revise chap…"). The full name is in the tooltip and on the Focus page.
+- **Settings keeps its design**, in the same blues.
+- **The hide is drawn at launch and kept** (about 15 MB). Drawing it on demand would save that and make the first opening wait for it.
+
+Performance (`scripts/measure-perf.sh`): closed 0.46% CPU and 67 MB, 79 MB once it has been opened; live 0.4–0.7% and 52–70 MB; open 0.7–1.4% and 79–101 MB; 3.5% while the pointer keeps moving over it. All within the PRD's budgets, the closed notch only just (0.5% and 80 MB). Measured on made-up data, so reading your own usage logs isn't in these numbers.
+
 ## Motion, and why each one exists
 
 | Motion | Why |
 |--------|-----|
 | Notch opens and closes (`Motion.open` / `close`) | Shows where the panel comes from and goes back to. |
 | Ember Edge: a glow moving along a blue edge / a slow white pulse | Claude working or waiting can be seen from the corner of the eye. |
+| Hide: one wave of light from the camera | The notch has opened, or a session has just finished. |
+| Hide: slow breathing (2.8 s, then a rest) | Claude is working, seen while the notch is open. |
+| Hide: the pointer's light | Shows that the surface is live, and where you are on it. |
+| Hide: turns by one scale | You changed tabs, and in which direction. |
 | Dragon: stands, paces while Claude works, crouches while it waits, strikes once on done, lies down when idle | The same status, without text; the strike marks the one moment worth celebrating. |
-| Scale bar: scales light one by one (20 ms) | A change in progress reads as a count, not a jump. |
-| Cards come in 30 ms apart | Shows the reading order. |
+| Dial: the hand sweeps up from zero (0.75 s), and glides when the value jumps | Reads as a measurement being taken, and shows which way it counts. |
+| The columns come in 30 ms after the dial | Shows the reading order. |
 | Digits roll (`numericText`) | A changing number stays readable while it changes. |
 | Live notch takes turns (6 s) | More than one module to show in a small space. |
 | Time and task name take turns (4 s), without a fade | The name fits only by taking the time's place. A fade here cost about 1% CPU (measured), so the swap is instant. |

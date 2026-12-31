@@ -422,3 +422,28 @@ Hasil (sesi Claude ini aktif selama pengukuran): closed ±0,1–1%, live 0,9–1
 - Kontras tile dan tepi di kecerahan layar rendah.
 - Naga biru di notch live dan di pop "sesi selesai" (24 pt).
 - Pill tab yang meluncur, dan tombol play/Start yang biru.
+
+## Desain Calibre (`feat/calibre-dial`)
+
+- Permintaan pengguna (31 Des 2026): cari referensi lebih banyak dan buat sebagus mungkin; "jangan terlihat plain, unik tapi ga norak, itu intinya". Langsung dibuat tanpa menawarkan pilihan, sesuai permintaan sebelumnya.
+- Gagasan: *Wyrm* + *watch*. Notch yang terbuka jadi dial jam yang dipotong dari kulit naga, dengan kamera sebagai poros. Referensi (jam guilloché dan fumé, motif sisik Fauré Le Page, instrumen Bugatti, kartu Apple Cash) ada di PRD bagian 5 dan `docs/DESIGN-REVIEW.md` ronde 5.
+- **Kulit naga**: `Sources/Guilloche/HideTexture.swift` menghitung sisiknya per piksel (±0,1 detik saat app mulai, tanpa file gambar), `Views/HideView.swift` menyinarinya dengan Core Animation: lampu di pointer, gelombang saat terbuka dan saat sesi selesai, napas selama Claude bekerja, putaran satu sisik per tab. Redup di pop, diam di header popover.
+- **Dial** (`Views/Dial.swift`): limit, timer, dan lagu. Home, Focus, Music, dan Claude memakai satu tata letak (`DialPage`): dial di bawah kamera, kolom di kiri dan kanan. Glow bar, tile navy, dan kapsul tab dari Midnight dihapus.
+- Kontrol: aksi utama berupa es yang dipoles, angka utama SF Expanded, tab aktif ditandai titik cahaya.
+- Naga lebih terang dengan tepi pucat (`docs/MASCOT.md`, putaran kelima). Ikon app baru: mata naga yang juga jam.
+- **Perubahan perilaku**: lagu dimajukan/dimundurkan dengan menggeser skala di sekeliling cover (harus mulai dari skala); tombol cepat di Home dan popover memulai durasi yang sedang dipasang, bukan selalu 25/5; pop istirahat selesai menyebut sesi berikutnya ("Next: focus 2/4").
+- Settings tidak diubah.
+
+**Pengujian**
+- `scripts/selftest.sh` menjalankan 8 bagian self-test bersamaan, masing-masing di salinan app dengan bundle ID dan pengaturan sendiri: ±30 detik, bukan ±3 menit, dan tidak menyentuh pengaturan asli. `--debug` memakai hasil `swift build` terakhir. Limit, usage, dan sesi lama memakai data buatan, jadi tidak ada izin yang diminta dan tidak ada judul sesi asli di gambar.
+- `scripts/measure-perf.sh` membagi pengukuran jadi 4 kelompok yang berjalan bersamaan: ±1 menit, bukan ±5 menit. Tiap salinan hanya menghitung CPU-nya sendiri. Jangan jalankan pekerjaan berat lain di sampingnya: kerja saat app mulai jadi molor ke dalam pengukuran (pernah terbaca 6,58% untuk notch tertutup).
+- `HideTexture` ada di target sendiri yang dioptimasi juga di build debug; tanpa itu tiap salinan butuh ±20 detik hanya untuk menggambar kulitnya.
+- 243 cek, `ALL PASSED` di build release.
+
+**Performa (`scripts/measure-perf.sh`, 31 Des 2026)**: tertutup 0,46% CPU dan 67 MB (79 MB setelah sekali dibuka); live 0,4–0,7% dan 52–70 MB; terbuka 0,7–1,4% dan 79–101 MB; 3,5% selama pointer terus bergerak di atasnya. Semua di dalam anggaran PRD, tapi yang tertutup tipis (batasnya 0,5% dan 80 MB). Data usage-nya buatan, jadi membaca log usage asli belum termasuk.
+
+**Cek manual**
+- Gerakkan pointer di atas notch yang terbuka: sisik di sekitarnya menyala dari arah pointer.
+- Pindah tab: kulitnya berputar sedikit seperti bezel. Buka notch: satu gelombang cahaya keluar dari kamera.
+- Geser skala di sekeliling cover (tab Music) untuk memajukan lagu; klik di cover tidak melompatkan lagu.
+- Kontras sisik dan tepi di kecerahan layar rendah, dan di monitor eksternal.
