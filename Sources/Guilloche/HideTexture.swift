@@ -64,16 +64,13 @@ public final class HideTexture: @unchecked Sendable {
     /// Only the left half is worked out; the right mirrors it. The first one is the hide at rest.
     public static func draw(area: CGRect, pixelsPerPoint: CGFloat, scales: Int = HideTexture.scales) -> [CGImage] {
         let width = Int(area.width * pixelsPerPoint), height = Int(area.height * pixelsPerPoint)
-        let kinds = 5
-        // rest is opaque; the others are premultiplied.
-        var pixels = (0..<kinds).map { _ in [UInt8](repeating: 0, count: width * height * 4) }
+        // Drawn straight into the memory the pictures keep. (`rest` is opaque; the others are premultiplied.)
+        nonisolated(unsafe) let out = (0..<5).map { _ in Self.canvas(width: width, height: height) }
         let half = width / 2
         let samples = 2
         let step = 1 / Float(pixelsPerPoint)
         let originX = Float(area.minX), originY = Float(area.minY)
 
-        let buffers = pixels.indices.map { i in pixels[i].withUnsafeMutableBufferPointer { $0.baseAddress! } }
-        nonisolated(unsafe) let out = buffers
         DispatchQueue.concurrentPerform(iterations: height) { row in
             for column in 0..<half {
                 var sums = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
@@ -115,7 +112,7 @@ public final class HideTexture: @unchecked Sendable {
                 put(sum / Float(samples * samples), out[2], (row * width + column) * 4)
             }
         }
-        return pixels.map { image($0, width: width, height: height) }
+        return out.map { image($0, width: width, height: height) }
     }
 
     private static let fromRight = normalized(SIMD3(1, 0, 0.72))
@@ -210,12 +207,20 @@ public final class HideTexture: @unchecked Sendable {
         return SIMD4(rgb, opaque ? 255 : min(255, rgb.max() * 1.12))
     }
 
-    private static func image(_ pixels: [UInt8], width: Int, height: Int) -> CGImage {
-        let data = pixels.withUnsafeBytes { CFDataCreate(nil, $0.bindMemory(to: UInt8.self).baseAddress, $0.count)! }
+    /// Room for a picture of 4 bytes a pixel, all zero.
+    private static func canvas(width: Int, height: Int) -> UnsafeMutablePointer<UInt8> {
+        calloc(width * height, 4)!.bindMemory(to: UInt8.self, capacity: width * height * 4)
+    }
+
+    /// The picture on a canvas, which it takes over: no copy (a few megabytes each), freed with the picture.
+    private static func image(_ canvas: UnsafeMutablePointer<UInt8>, width: Int, height: Int) -> CGImage {
+        let provider = CGDataProvider(dataInfo: nil, data: canvas, size: width * height * 4) { _, data, _ in
+            free(UnsafeMutableRawPointer(mutating: data))
+        }!
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                        space: CGColorSpace(name: CGColorSpace.sRGB)!,
                        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                       provider: CGDataProvider(data: data)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
+                       provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
     }
 
     // MARK: Masks
@@ -250,7 +255,7 @@ public final class HideTexture: @unchecked Sendable {
     }
 
     private static func alphaImage(width: Int, height: Int, _ alpha: (Int, Int) -> CGFloat) -> CGImage {
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let pixels = canvas(width: width, height: height)
         for y in 0..<height {
             for x in 0..<width { pixels[(y * width + x) * 4 + 3] = UInt8(max(0, min(1, alpha(x, y))) * 255) }
         }
